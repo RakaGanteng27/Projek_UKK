@@ -1,0 +1,16 @@
+# Environment & credentials
+.env
+.env.*
+
+# Runtime / user uploads (pertahankan struktur folder)
+uploads/bukti_transfer/*
+!uploads/bukti_transfer/.gitkeep
+uploads/foto_profil/*
+!uploads/foto_profil/.gitkeep
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
