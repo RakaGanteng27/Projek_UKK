@@ -78,7 +78,7 @@ if ($tab === 'transaksi') {
     if ($sp_filter === 'Bermasalah') {
         $where_sp[] = "(u.poin_pelanggaran > 0 OR u.status_sp != 'Aman' OR u.status_akun = 'banned')";
     } elseif ($sp_filter === 'Banned') {
-        $where_sp[] = "(u.poin_pelanggaran >= 125 OR u.status_akun = 'banned')";
+        $where_sp[] = "(u.poin_pelanggaran >= 75 OR u.status_sp = 'SP 3' OR u.status_akun = 'banned')";
     } elseif (in_array($sp_filter, ['Aman', 'SP 1', 'SP 2', 'SP 3'], true)) {
         $where_sp[] = "u.status_sp = :sp";
         $params_sp['sp'] = $sp_filter;
@@ -131,9 +131,9 @@ if (in_array($export_type, ['csv', 'xls'], true)) {
         $no = 1;
         foreach ($data_kedisiplinan as $row) {
             $poin = (int)$row['poin_pelanggaran'];
-            $is_ban = ($row['status_akun'] === 'banned' || $poin >= 125);
+            $is_ban = ($row['status_akun'] === 'banned' || $row['status_sp'] === 'SP 3' || $poin >= 75);
             $ket_raport = $is_ban
-                ? 'BANNED (>= 125 Poin) - Berpengaruh ke Penilaian Raport'
+                ? 'BANNED (SP 3 / >= 75 Poin) - Wajib Menghadap Guru BK'
                 : ($poin > 0 ? 'Perlu Pembinaan (' . $row['status_sp'] . ')' : 'Baik / Aman');
             $rows[] = [
                 $no++,
@@ -507,7 +507,7 @@ $export_query_base = http_build_query([
                     $cnt_banned = 0;
                     foreach ($data_kedisiplinan as $dk) {
                         $p = (int)$dk['poin_pelanggaran'];
-                        if ($dk['status_akun'] === 'banned' || $p >= 125) {
+                        if ($dk['status_akun'] === 'banned' || $dk['status_sp'] === 'SP 3' || $p >= 75) {
                             $cnt_banned++;
                         } elseif ($p > 0 || $dk['status_sp'] !== 'Aman') {
                             $cnt_sp++;
@@ -540,7 +540,7 @@ $export_query_base = http_build_query([
                             <select name="sp_filter" class="w-full bg-white border border-blue-300 rounded-xl px-3 py-2 text-xs text-black focus:outline-none focus:ring-2 focus:ring-blue-600">
                                 <option value="All" class="bg-white text-black" <?= $sp_filter === 'All' ? 'selected' : ''; ?>>Semua Siswa</option>
                                 <option value="Bermasalah" class="bg-white text-black" <?= $sp_filter === 'Bermasalah' ? 'selected' : ''; ?>>Semua Siswa Bermasalah (Poin &gt; 0)</option>
-                                <option value="Banned" class="bg-white text-black" <?= $sp_filter === 'Banned' ? 'selected' : ''; ?>>Siswa Banned (≥ 125 Poin • Raport)</option>
+                                <option value="Banned" class="bg-white text-black" <?= $sp_filter === 'Banned' ? 'selected' : ''; ?>>Siswa Banned (SP 3 / ≥ 75 Poin • Wajib BK)</option>
                                 <option value="SP 3" class="bg-white text-black" <?= $sp_filter === 'SP 3' ? 'selected' : ''; ?>>SP 3</option>
                                 <option value="SP 2" class="bg-white text-black" <?= $sp_filter === 'SP 2' ? 'selected' : ''; ?>>SP 2</option>
                                 <option value="SP 1" class="bg-white text-black" <?= $sp_filter === 'SP 1' ? 'selected' : ''; ?>>SP 1</option>
@@ -564,16 +564,16 @@ $export_query_base = http_build_query([
                         <span class="text-[10px] font-bold uppercase text-black">Total Siswa</span>
                         <p class="text-2xl font-extrabold text-black mt-1"><?= $cnt_siswa_total; ?></p>
                     </div>
-                    <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 shadow-sm">
-                        <span class="text-[10px] font-bold uppercase text-black">Status Aman</span>
-                        <p class="text-2xl font-extrabold text-black mt-1"><?= $cnt_aman; ?></p>
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 shadow-sm">
+                        <span class="text-[10px] font-bold uppercase text-emerald-800">Status Aman</span>
+                        <p class="text-2xl font-extrabold text-emerald-700 mt-1"><?= $cnt_aman; ?></p>
                     </div>
-                    <div class="bg-blue-100 border border-blue-300 rounded-2xl p-4 shadow-sm">
-                        <span class="text-[10px] font-bold uppercase text-black">Dalam Pembinaan (SP 1–3)</span>
-                        <p class="text-2xl font-extrabold text-black mt-1"><?= $cnt_sp; ?></p>
+                    <div class="bg-amber-50 border border-amber-300 rounded-2xl p-4 shadow-sm">
+                        <span class="text-[10px] font-bold uppercase text-amber-800">Dalam Pembinaan (SP 1–2)</span>
+                        <p class="text-2xl font-extrabold text-amber-700 mt-1"><?= $cnt_sp; ?></p>
                     </div>
-                    <div class="bg-brand-950 border border-brand-950 rounded-2xl p-4 shadow-sm text-white">
-                        <span class="text-[10px] font-bold uppercase text-white">Banned (Raport Terdampak)</span>
+                    <div class="bg-red-600 border border-red-700 rounded-2xl p-4 shadow-sm text-white">
+                        <span class="text-[10px] font-bold uppercase text-red-100">SP 3 / Banned (Wajib BK)</span>
                         <p class="text-2xl font-extrabold text-white mt-1"><?= $cnt_banned; ?></p>
                     </div>
                 </div>
@@ -611,10 +611,20 @@ $export_query_base = http_build_query([
                                     <?php $no = 1; foreach ($data_kedisiplinan as $dk): ?>
                                         <?php
                                             $poin = (int)$dk['poin_pelanggaran'];
-                                            $is_ban = ($dk['status_akun'] === 'banned' || $poin >= 125);
+                                            $is_ban = ($dk['status_akun'] === 'banned' || $dk['status_sp'] === 'SP 3' || $poin >= 75);
                                             $ket_raport = $is_ban
-                                                ? 'BANNED (≥ 125 Poin) - Berpengaruh ke Penilaian Raport'
+                                                ? 'BANNED (SP 3 / ≥ 75 Poin) - Wajib Menghadap Guru BK'
                                                 : ($poin > 0 ? 'Perlu Pembinaan (' . $dk['status_sp'] . ')' : 'Baik / Aman');
+                                            $sp_badge_lap = match($dk['status_sp']) {
+                                                'SP 3'         => 'bg-red-100 text-red-800 border-red-300',
+                                                'SP 1', 'SP 2' => 'bg-amber-100 text-amber-800 border-amber-300',
+                                                default        => 'bg-emerald-100 text-emerald-800 border-emerald-300',
+                                            };
+                                            $akun_badge_lap = match($dk['status_akun']) {
+                                                'aktif'     => 'bg-emerald-100 text-emerald-800 border-emerald-300',
+                                                'suspended' => 'bg-amber-100 text-amber-800 border-amber-300',
+                                                default     => 'bg-red-600 text-white border-red-700',
+                                            };
                                         ?>
                                         <tr class="hover:bg-blue-50 transition">
                                             <td class="px-4 py-3 font-semibold text-black"><?= $no++; ?></td>
@@ -622,10 +632,14 @@ $export_query_base = http_build_query([
                                             <td class="px-4 py-3 font-bold text-black"><?= htmlspecialchars($dk['nama']); ?></td>
                                             <td class="px-4 py-3 text-black"><?= htmlspecialchars($dk['kelas'] ?: '-'); ?></td>
                                             <td class="px-4 py-3 text-center font-bold text-black"><?= (int)$dk['total_pelanggaran']; ?>x</td>
-                                            <td class="px-4 py-3 text-center font-extrabold text-black"><?= $poin; ?> / 125</td>
-                                            <td class="px-4 py-3 font-bold text-black"><?= htmlspecialchars($dk['status_sp']); ?></td>
+                                            <td class="px-4 py-3 text-center font-extrabold text-black"><?= $poin; ?> / 75</td>
                                             <td class="px-4 py-3">
-                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border print-badge <?= $dk['status_akun'] === 'aktif' ? 'bg-blue-100 text-black border-blue-300' : 'bg-brand-950 text-white border-brand-950'; ?>">
+                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border print-badge <?= $sp_badge_lap; ?>">
+                                                    <?= htmlspecialchars($dk['status_sp']); ?>
+                                                </span>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border print-badge <?= $akun_badge_lap; ?>">
                                                     <?= strtoupper($dk['status_akun']); ?>
                                                 </span>
                                             </td>

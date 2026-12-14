@@ -139,12 +139,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     unset($_SESSION['error']);
                 ?>
                 <?php if (!empty($register_error)): ?>
-                    <div class="mb-5 p-4 rounded-2xl bg-brand-900 border border-brand-950 text-white text-sm flex items-start gap-3">
-                        <svg class="w-5 h-5 text-white shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div class="mb-5 p-4 rounded-2xl bg-red-50 border-2 border-red-400 text-red-900 text-sm flex items-start gap-3">
+                        <svg class="w-5 h-5 text-red-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
                         <div>
-                            <span class="font-semibold block mb-0.5 text-white">Registrasi Gagal</span>
+                            <span class="font-bold block mb-0.5 text-red-800">Registrasi Gagal</span>
                             <?= htmlspecialchars($register_error); ?>
                         </div>
                     </div>
@@ -183,7 +183,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                name="nama" 
                                required 
                                value="<?= htmlspecialchars($_POST['nama'] ?? ''); ?>"
-                               placeholder="Contoh: Ahmad Rizki" 
+                               placeholder="Contoh: Raka Pratama" 
                                class="w-full bg-white border border-blue-300 rounded-2xl px-4 py-2.5 text-sm text-black placeholder-black/50 focus:bg-blue-50/40 focus:outline-none focus:ring-2 focus:ring-blue-600 transition">
                     </div>
 
@@ -197,7 +197,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                    name="identitas" 
                                    required 
                                    value="<?= htmlspecialchars($_POST['identitas'] ?? ''); ?>"
-                                   placeholder="NISN (siswa) / NIP (guru)" 
+                                   placeholder="Contoh: 0054321001 (NISN) / NIP" 
                                    class="w-full bg-white border border-blue-300 rounded-2xl px-4 py-2.5 text-sm text-black placeholder-black/50 focus:bg-blue-50/40 focus:outline-none focus:ring-2 focus:ring-blue-600 font-mono transition">
                         </div>
                         <div>
@@ -208,7 +208,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                    id="kelas"
                                    name="kelas"
                                    value="<?= htmlspecialchars($_POST['kelas'] ?? ''); ?>"
-                                   placeholder="Contoh: X IPA 1"
+                                   placeholder="Contoh: XII RPL 1"
                                    class="w-full bg-white border border-blue-300 rounded-2xl px-4 py-2.5 text-sm text-black placeholder-black/50 focus:bg-blue-50/40 focus:outline-none focus:ring-2 focus:ring-blue-600 transition">
                         </div>
                         <div>
@@ -219,7 +219,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                    id="mapel"
                                    name="mapel"
                                    value="<?= htmlspecialchars($_POST['mapel'] ?? ''); ?>"
-                                   placeholder="Contoh: Bahasa Indonesia"
+                                   placeholder="Contoh: Pemrograman Web"
                                    class="w-full bg-white border border-blue-300 rounded-2xl px-4 py-2.5 text-sm text-black placeholder-black/50 focus:bg-blue-50/40 focus:outline-none focus:ring-2 focus:ring-blue-600 transition">
                         </div>
                         <div>
@@ -231,7 +231,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                    name="email" 
                                    required 
                                    value="<?= htmlspecialchars($_POST['email'] ?? ''); ?>"
-                                   placeholder="ahmad@siswa.sch.id" 
+                                   placeholder="Contoh: raka@smkinformatikasmd.sch.id" 
                                    class="w-full bg-white border border-blue-300 rounded-2xl px-4 py-2.5 text-sm text-black placeholder-black/50 focus:bg-blue-50/40 focus:outline-none focus:ring-2 focus:ring-blue-600 transition">
                         </div>
                     </div>

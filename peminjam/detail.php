@@ -117,13 +117,13 @@ $detail_items = $stmt_detail->fetchAll();
                 <div class="flex items-center gap-2 flex-wrap">
                     <?php
                         $badge = match($peminjaman['status']) {
-                            'Pending'    => 'bg-blue-100 text-black border-blue-300',
-                            'Disetujui'  => 'bg-blue-200 text-black border-blue-400',
-                            'Dipinjam'   => 'bg-brand-700 text-white border-brand-800',
-                            'Selesai'    => 'bg-brand-800 text-white border-brand-900',
-                            'Ditolak'    => 'bg-brand-950 text-white border-brand-950',
-                            'Dibatalkan' => 'bg-blue-50 text-black border-blue-300',
-                            default      => 'bg-blue-100 text-black border-blue-300',
+                            'Pending'    => 'bg-amber-100 text-amber-800 border-amber-300',
+                            'Disetujui'  => 'bg-sky-100 text-sky-800 border-sky-300',
+                            'Dipinjam'   => 'bg-blue-600 text-white border-blue-700',
+                            'Selesai'    => 'bg-emerald-100 text-emerald-800 border-emerald-300',
+                            'Ditolak'    => 'bg-red-100 text-red-800 border-red-300',
+                            'Dibatalkan' => 'bg-red-50 text-red-700 border-red-200',
+                            default      => 'bg-slate-100 text-slate-700 border-slate-300',
                         };
                     ?>
                     <span class="px-3.5 py-1.5 rounded-full text-xs font-bold border <?= $badge; ?>">
@@ -134,7 +134,7 @@ $detail_items = $stmt_detail->fetchAll();
                             <?= csrf_field(); ?>
                             <input type="hidden" name="action" value="batalkan">
                             <input type="hidden" name="id_peminjaman" value="<?= (int)$peminjaman['id_peminjaman']; ?>">
-                            <button type="submit" class="px-3.5 py-1.5 bg-brand-950 hover:bg-brand-900 text-white rounded-full text-xs font-bold border border-brand-950 transition">
+                            <button type="submit" class="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-full text-xs font-bold border border-red-700 transition">
                                 Batalkan Pengajuan
                             </button>
                         </form>
@@ -194,7 +194,7 @@ $detail_items = $stmt_detail->fetchAll();
                                     <td class="px-4 py-3 text-black">
                                         <?= htmlspecialchars($item['kondisi_kembali'] ?: 'Belum Dikembalikan'); ?>
                                         <?php if (($item['status_penggantian_fisik'] ?? 'Tidak Perlu') !== 'Tidak Perlu'): ?>
-                                            <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold <?= $item['status_penggantian_fisik'] === 'Sudah Diganti' ? 'bg-brand-800 text-white' : 'bg-blue-100 text-black border border-blue-300'; ?>">
+                                            <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold border <?= $item['status_penggantian_fisik'] === 'Sudah Diganti' ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-red-100 text-red-800 border-red-300'; ?>">
                                                 <?= $item['status_penggantian_fisik'] === 'Sudah Diganti' ? 'Unit Pengganti Diterima' : 'Wajib Ganti Barang Baru'; ?>
                                             </span>
                                         <?php endif; ?>

@@ -137,7 +137,7 @@ function verify_csrf($redirect_url = null) {
 }
 
 /**
- * Pastikan kolom users.status_akun mendukung 'banned' dan peminjaman.status mendukung 'Dibatalkan'
+ * Pastikan skema kolom aman & terbaru (status_akun 'banned', status 'Dibatalkan', foto_profil, jenis_pelanggaran TEXT)
  */
 function ensure_banned_enum(PDO $pdo) {
     static $checked = false;
@@ -149,17 +149,25 @@ function ensure_banned_enum(PDO $pdo) {
         $col = $pdo->query("SHOW COLUMNS FROM users LIKE 'status_akun'")->fetch();
         if ($col && stripos($col['Type'], "'banned'") === false) {
             $pdo->exec("ALTER TABLE users MODIFY COLUMN status_akun ENUM('aktif', 'suspended', 'banned') NOT NULL DEFAULT 'aktif'");
+            error_log('[DB-MIGRATE] users.status_akun updated to include banned');
         }
         $col_pem = $pdo->query("SHOW COLUMNS FROM peminjaman LIKE 'status'")->fetch();
         if ($col_pem && stripos($col_pem['Type'], "'Dibatalkan'") === false) {
             $pdo->exec("ALTER TABLE peminjaman MODIFY COLUMN status ENUM('Pending', 'Disetujui', 'Ditolak', 'Dipinjam', 'Selesai', 'Dibatalkan') NOT NULL DEFAULT 'Pending'");
+            error_log('[DB-MIGRATE] peminjaman.status updated to include Dibatalkan');
         }
         $col_foto = $pdo->query("SHOW COLUMNS FROM users LIKE 'foto_profil'")->fetch();
         if (!$col_foto) {
             $pdo->exec("ALTER TABLE users ADD COLUMN foto_profil VARCHAR(255) NULL COMMENT 'Path foto profil akun' AFTER mapel");
+            error_log('[DB-MIGRATE] users.foto_profil column added');
+        }
+        $col_jp = $pdo->query("SHOW COLUMNS FROM riwayat_pelanggaran LIKE 'jenis_pelanggaran'")->fetch();
+        if ($col_jp && stripos($col_jp['Type'], 'text') === false) {
+            $pdo->exec("ALTER TABLE riwayat_pelanggaran MODIFY COLUMN jenis_pelanggaran TEXT NOT NULL");
+            error_log('[DB-MIGRATE] riwayat_pelanggaran.jenis_pelanggaran altered to TEXT NOT NULL');
         }
     } catch (PDOException $e) {
-        // Abaikan jika gagal alter
+        error_log('[DB-MIGRATE] Skipped/error: ' . $e->getMessage());
     }
 }
 

@@ -112,16 +112,16 @@ try {
             
             <!-- Alert Messages -->
             <?php if (isset($_SESSION['success'])): ?>
-                <div class="p-4 bg-blue-50 border-2 border-blue-400 text-black rounded-2xl text-sm flex items-center gap-3 shadow-sm">
-                    <svg class="w-5 h-5 text-black shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                <div class="p-4 bg-emerald-50 border-2 border-emerald-400 text-emerald-900 rounded-2xl text-sm flex items-center gap-3 shadow-sm">
+                    <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                     <?= htmlspecialchars($_SESSION['success']); ?>
                 </div>
                 <?php unset($_SESSION['success']); ?>
             <?php endif; ?>
 
             <?php if (isset($_SESSION['error'])): ?>
-                <div class="p-4 bg-brand-900 border-2 border-brand-950 text-white rounded-2xl text-sm flex items-center gap-3 shadow-sm">
-                    <svg class="w-5 h-5 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <div class="p-4 bg-red-50 border-2 border-red-400 text-red-900 rounded-2xl text-sm flex items-center gap-3 shadow-sm">
+                    <svg class="w-5 h-5 text-red-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                     <?= htmlspecialchars($_SESSION['error']); ?>
                 </div>
                 <?php unset($_SESSION['error']); ?>
@@ -232,22 +232,22 @@ try {
                                         <td class="px-5 py-3.5 font-semibold text-black"><?= date('d/m/Y', strtotime($jt['tgl_selesai'])); ?></td>
                                         <td class="px-5 py-3.5">
                                             <?php if ($hari_telat > 0): ?>
-                                                <span class="px-2.5 py-0.5 rounded-full bg-brand-950 text-white font-bold text-[10px]">
+                                                <span class="px-2.5 py-0.5 rounded-full bg-red-600 text-white font-bold text-[10px]">
                                                     Terlambat <?= $hari_telat; ?> Hari
                                                 </span>
                                                 <?php if (!$is_guru_jt): ?>
-                                                    <span class="block text-[10px] font-semibold text-black mt-1">
+                                                    <span class="block text-[10px] font-semibold text-red-700 mt-1">
                                                         Est. Denda: <?= format_rupiah($hari_telat * 5000); ?>
                                                     </span>
                                                 <?php endif; ?>
                                             <?php else: ?>
-                                                <span class="px-2.5 py-0.5 rounded-full bg-blue-200 text-black border border-blue-400 font-bold text-[10px]">
+                                                <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[10px]">
                                                     Jatuh Tempo Hari Ini
                                                 </span>
                                             <?php endif; ?>
                                         </td>
                                         <td class="px-5 py-3.5 text-center">
-                                            <a href="pengembalian/index.php" class="px-3 py-1.5 bg-brand-800 hover:bg-brand-900 text-white rounded-lg text-[11px] font-bold transition inline-block">
+                                            <a href="pengembalian/index.php" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-bold transition inline-block shadow-sm">
                                                 Proses Kembali
                                             </a>
                                         </td>

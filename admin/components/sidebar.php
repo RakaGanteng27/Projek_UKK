@@ -60,7 +60,7 @@ $is_admin_role = ($_SESSION['role'] ?? '') === 'admin';
             <span>Persetujuan Pinjam</span>
         </div>
         <?php if (isset($total_pending) && $total_pending > 0): ?>
-            <span class="<?= ($current_page === 'peminjaman') ? 'bg-white text-black' : 'bg-brand-900 text-white'; ?> text-xs px-2 py-0.5 rounded-full font-bold"><?= $total_pending; ?></span>
+            <span class="<?= ($current_page === 'peminjaman') ? 'bg-amber-400 text-black' : 'bg-amber-100 text-amber-800 border border-amber-300'; ?> text-xs px-2 py-0.5 rounded-full font-bold"><?= (int)$total_pending; ?></span>
         <?php endif; ?>
     </a>
     <a href="<?= $admin_base; ?>pengembalian/index.php" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl <?= ($current_page === 'pengembalian') ? 'bg-gradient-to-r from-brand-900 to-brand-700 text-white font-semibold shadow-md' : 'text-black hover:bg-blue-200/80 font-medium'; ?> text-sm transition">
@@ -95,7 +95,7 @@ $is_admin_role = ($_SESSION['role'] ?? '') === 'admin';
         <a href="<?= $admin_base; ?>peminjaman/index.php" class="px-3 py-2 rounded-xl text-[11px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 <?= ($current_page === 'peminjaman') ? 'bg-white text-black' : 'text-white hover:bg-blue-800'; ?>">
             Pinjam
             <?php if (isset($total_pending) && $total_pending > 0): ?>
-                <span class="<?= ($current_page === 'peminjaman') ? 'bg-brand-900 text-white' : 'bg-white text-black'; ?> text-[10px] px-1.5 py-0.5 rounded-full font-bold"><?= $total_pending; ?></span>
+                <span class="<?= ($current_page === 'peminjaman') ? 'bg-amber-500 text-white' : 'bg-amber-400 text-black'; ?> text-[10px] px-1.5 py-0.5 rounded-full font-bold"><?= (int)$total_pending; ?></span>
             <?php endif; ?>
         </a>
         <a href="<?= $admin_base; ?>pengembalian/index.php" class="px-3 py-2 rounded-xl text-[11px] font-semibold whitespace-nowrap <?= ($current_page === 'pengembalian') ? 'bg-white text-black' : 'text-white hover:bg-blue-800'; ?>">Kembali</a>

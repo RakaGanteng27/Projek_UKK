@@ -10,16 +10,16 @@ check_role(['peminjam']);
 $user_id = (int)$_SESSION['user_id'];
 $error = '';
 
-// Check if user is banned, suspended, or has unpaid fine / physical replacement obligation
-$user_check = $pdo->prepare("SELECT status_akun, poin_pelanggaran, tipe_peminjam FROM users WHERE id_user = :uid");
+// Check if user is banned (SP 3), suspended, or has unpaid fine / physical replacement obligation
+$user_check = $pdo->prepare("SELECT status_akun, status_sp, poin_pelanggaran, tipe_peminjam FROM users WHERE id_user = :uid");
 $user_check->execute(['uid' => $user_id]);
 $current_user = $user_check->fetch();
 
 $is_banned_user = ($current_user['status_akun'] ?? '') === 'banned' ||
-    (($current_user['tipe_peminjam'] ?? 'siswa') === 'siswa' && (int)($current_user['poin_pelanggaran'] ?? 0) >= 125);
+    (($current_user['tipe_peminjam'] ?? 'siswa') === 'siswa' && (($current_user['status_sp'] ?? '') === 'SP 3' || (int)($current_user['poin_pelanggaran'] ?? 0) >= 75));
 
 if ($is_banned_user) {
-    $_SESSION['error'] = 'Akun & nama Anda berstatus BANNED karena poin pelanggaran mencapai 125 poin atau lebih. Anda tidak dapat meminjam sarana lab lagi dan catatan ini berpengaruh pada penilaian raport.';
+    $_SESSION['error'] = 'Akun Anda berstatus BANNED (SP 3 • ≥ 75 poin pelanggaran). Peminjaman sarana lab terkunci dan Anda WAJIB menghadap Guru BK untuk pembinaan serta pemulihan akun.';
     header('Location: dashboard.php');
     exit;
 }
@@ -242,10 +242,10 @@ $preselect_sarana = (int)($_GET['sarana'] ?? 0);
                         unset($_SESSION['error']);
                     ?>
                     <?php if (!empty($ajukan_error)): ?>
-                        <div class="mb-6 p-4 rounded-xl bg-brand-900 border border-brand-950 text-white text-sm flex items-start gap-3">
-                            <svg class="w-5 h-5 text-white shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <div class="mb-6 p-4 rounded-xl bg-red-50 border-2 border-red-400 text-red-900 text-sm flex items-start gap-3">
+                            <svg class="w-5 h-5 text-red-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                             <div>
-                                <span class="font-bold block mb-0.5 text-white">Pengajuan Gagal</span>
+                                <span class="font-bold block mb-0.5 text-red-800">Pengajuan Gagal</span>
                                 <?= htmlspecialchars($ajukan_error); ?>
                             </div>
                         </div>
@@ -284,7 +284,7 @@ $preselect_sarana = (int)($_GET['sarana'] ?? 0);
                                                class="w-full bg-white border border-blue-300 rounded-xl px-3.5 py-2.5 text-sm text-black focus:outline-none focus:ring-2 focus:ring-blue-600">
                                     </div>
                                     <div class="sm:col-span-1 flex justify-end">
-                                        <button type="button" onclick="hapusBarisBarang(this)" title="Hapus baris" class="remove-btn hidden px-3 py-2.5 bg-brand-950 hover:bg-brand-900 text-white rounded-xl text-xs font-bold transition">
+                                        <button type="button" onclick="hapusBarisBarang(this)" title="Hapus baris" class="remove-btn hidden px-3 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition">
                                             ✕
                                         </button>
                                     </div>

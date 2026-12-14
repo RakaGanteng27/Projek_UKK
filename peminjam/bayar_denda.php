@@ -189,7 +189,7 @@ $sent = isset($_GET['sent']);
             </div>
             <h2 class="text-xl font-bold text-black mb-2">Pembayaran Sedang Diproses</h2>
             <p class="text-sm text-black mb-2">Kamu sudah mengajukan pembayaran via <strong><?= htmlspecialchars($denda['metode_bayar']); ?></strong>.</p>
-            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold <?= $denda['status_verifikasi'] === 'Menunggu' ? 'bg-blue-100 text-black border border-blue-300' : 'bg-brand-800 text-white border border-brand-900'; ?>">
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold <?= $denda['status_verifikasi'] === 'Menunggu' ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-emerald-100 text-emerald-800 border border-emerald-300'; ?>">
                 Status: <?= htmlspecialchars($denda['status_verifikasi']); ?>
             </span>
             <p class="text-xs text-black mt-4">Diajukan pada: <?= date('d/m/Y H:i', strtotime($denda['tgl_pembayaran'])); ?></p>
@@ -204,7 +204,7 @@ $sent = isset($_GET['sent']);
                     <p class="text-xs text-black uppercase tracking-wider font-bold mb-1">Tagihan Denda</p>
                     <p class="text-3xl font-extrabold text-black"><?= format_rupiah($denda['denda']); ?></p>
                 </div>
-                <span class="px-3 py-1 bg-brand-900 text-white border border-brand-950 rounded-xl text-xs font-bold">Belum Lunas</span>
+                <span class="px-3 py-1 bg-red-600 text-white border border-red-700 rounded-xl text-xs font-bold">Belum Lunas</span>
             </div>
             <div class="mt-4 pt-4 border-t border-blue-200 grid grid-cols-2 gap-3 text-xs">
                 <div><span class="text-black font-medium block">Barang</span><span class="font-semibold text-black"><?= htmlspecialchars($denda['nama_sarana']); ?></span></div>
@@ -220,18 +220,18 @@ $sent = isset($_GET['sent']);
         </div>
 
         <?php if ($riwayat_ditolak): ?>
-        <div class="bg-blue-100 border-2 border-brand-800 rounded-2xl p-4 shadow-sm text-black space-y-1.5">
+        <div class="bg-red-50 border-2 border-red-400 rounded-2xl p-4 shadow-sm text-red-900 space-y-1.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-900 text-white">Pengajuan Sebelumnya Ditolak</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-600 text-white">Pengajuan Sebelumnya Ditolak</span>
                 <?php if (!empty($riwayat_ditolak['tgl_verifikasi'])): ?>
-                <span class="text-xs font-medium text-black">Diverifikasi: <?= date('d/m/Y H:i', strtotime($riwayat_ditolak['tgl_verifikasi'])); ?></span>
+                <span class="text-xs font-medium text-red-800">Diverifikasi: <?= date('d/m/Y H:i', strtotime($riwayat_ditolak['tgl_verifikasi'])); ?></span>
                 <?php endif; ?>
             </div>
-            <p class="text-xs text-black">
+            <p class="text-xs text-red-900">
                 Metode sebelumnya: <strong><?= htmlspecialchars($riwayat_ditolak['metode_bayar']); ?></strong>.
                 Alasan penolakan admin: <strong><?= htmlspecialchars($riwayat_ditolak['catatan_admin'] ?: 'Bukti pembayaran tidak valid atau nominal belum sesuai.'); ?></strong>
             </p>
-            <p class="text-[11px] text-black font-medium">Silakan perbaiki dan unggah ulang bukti pembayaran yang valid di bawah ini.</p>
+            <p class="text-[11px] text-red-800 font-medium">Silakan perbaiki dan unggah ulang bukti pembayaran yang valid di bawah ini.</p>
         </div>
         <?php endif; ?>
 
@@ -240,8 +240,8 @@ $sent = isset($_GET['sent']);
             unset($_SESSION['error']);
         ?>
         <?php if ($bayar_error): ?>
-        <div class="p-4 bg-brand-900 border border-brand-950 text-white rounded-2xl text-sm flex items-center gap-3">
-            <svg class="w-5 h-5 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <div class="p-4 bg-red-50 border-2 border-red-400 text-red-900 rounded-2xl text-sm flex items-center gap-3">
+            <svg class="w-5 h-5 text-red-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             <?= htmlspecialchars($bayar_error); ?>
         </div>
         <?php endif; ?>

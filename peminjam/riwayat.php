@@ -146,16 +146,16 @@ $riwayat_list = $stmt->fetchAll();
 
         <main class="flex-1 p-4 sm:p-6 md:p-8 pb-24 md:pb-8 space-y-6">
             <?php if (isset($_SESSION['success'])): ?>
-                <div class="p-4 bg-blue-50 border-2 border-blue-400 text-black rounded-2xl text-sm flex items-center gap-3 shadow-sm">
-                    <svg class="w-5 h-5 text-black shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                <div class="p-4 bg-emerald-50 border-2 border-emerald-400 text-emerald-900 rounded-2xl text-sm flex items-center gap-3 shadow-sm">
+                    <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                     <?= htmlspecialchars($_SESSION['success']); ?>
                 </div>
                 <?php unset($_SESSION['success']); ?>
             <?php endif; ?>
 
             <?php if (isset($_SESSION['error'])): ?>
-                <div class="p-4 bg-brand-900 border-2 border-brand-950 text-white rounded-2xl text-sm flex items-center gap-3 shadow-sm">
-                    <svg class="w-5 h-5 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <div class="p-4 bg-red-50 border-2 border-red-400 text-red-900 rounded-2xl text-sm flex items-center gap-3 shadow-sm">
+                    <svg class="w-5 h-5 text-red-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                     <?= htmlspecialchars($_SESSION['error']); ?>
                 </div>
                 <?php unset($_SESSION['error']); ?>
@@ -211,13 +211,13 @@ $riwayat_list = $stmt->fetchAll();
                                         $items = $st_it->fetchAll();
 
                                         $badge = match($row['status']) {
-                                            'Pending'    => 'bg-blue-100 text-black border-blue-300',
-                                            'Disetujui'  => 'bg-blue-200 text-black border-blue-400',
-                                            'Dipinjam'   => 'bg-brand-700 text-white border-brand-800',
-                                            'Selesai'    => 'bg-brand-800 text-white border-brand-900',
-                                            'Ditolak'    => 'bg-brand-950 text-white border-brand-950',
-                                            'Dibatalkan' => 'bg-blue-50 text-black border-blue-300',
-                                            default      => 'bg-blue-100 text-black border-blue-300',
+                                            'Pending'    => 'bg-amber-100 text-amber-800 border-amber-300',
+                                            'Disetujui'  => 'bg-sky-100 text-sky-800 border-sky-300',
+                                            'Dipinjam'   => 'bg-blue-600 text-white border-blue-700',
+                                            'Selesai'    => 'bg-emerald-100 text-emerald-800 border-emerald-300',
+                                            'Ditolak'    => 'bg-red-100 text-red-800 border-red-300',
+                                            'Dibatalkan' => 'bg-red-50 text-red-700 border-red-200',
+                                            default      => 'bg-slate-100 text-slate-700 border-slate-300',
                                         };
                                     ?>
                                     <tr class="hover:bg-blue-50 transition">
@@ -245,7 +245,7 @@ $riwayat_list = $stmt->fetchAll();
                                         </td>
                                         <td class="px-5 py-4 text-center">
                                             <div class="flex items-center justify-center gap-2 flex-wrap">
-                                                <a href="detail.php?id=<?= (int)$row['id_peminjaman']; ?>" class="px-3 py-1.5 bg-blue-100 hover:bg-blue-200 text-black border border-blue-300 rounded-lg text-xs font-semibold transition">
+                                                <a href="detail.php?id=<?= (int)$row['id_peminjaman']; ?>" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
                                                     Detail
                                                 </a>
                                                 <?php if ($row['status'] === 'Pending'): ?>
@@ -253,7 +253,7 @@ $riwayat_list = $stmt->fetchAll();
                                                         <?= csrf_field(); ?>
                                                         <input type="hidden" name="action" value="batalkan">
                                                         <input type="hidden" name="id_peminjaman" value="<?= (int)$row['id_peminjaman']; ?>">
-                                                        <button type="submit" class="px-3 py-1.5 bg-brand-950 hover:bg-brand-900 text-white border border-brand-950 rounded-lg text-xs font-semibold transition">
+                                                        <button type="submit" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
                                                             Batalkan
                                                         </button>
                                                     </form>

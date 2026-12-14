@@ -4,6 +4,7 @@
  */
 
 require_once __DIR__ . '/../config/koneksi.php';
+ensure_banned_enum($pdo);
 
 // Jika pengguna sudah login, alihkan langsung ke dashboard yang sesuai
 if (isset($_SESSION['user_id']) && isset($_SESSION['role'])) {
@@ -56,9 +57,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['role']        = $user['role'];
             $_SESSION['status_akun'] = $user['status_akun'];
 
-            // Jika status akun banned / suspended, beri notifikasi peringatan (tetap boleh login untuk melihat pemberitahuan & bayar denda)
-            if ($user['status_akun'] === 'banned' || (($user['tipe_peminjam'] ?? '') === 'siswa' && (int)($user['poin_pelanggaran'] ?? 0) >= 125)) {
-                $_SESSION['error'] = 'AKUN & NAMA ANDA BERSTATUS BANNED karena poin pelanggaran mencapai ' . (int)$user['poin_pelanggaran'] . ' poin (batas 125 poin). Anda tidak dapat meminjam sarana lab lagi dan hal ini berpengaruh terhadap penilaian di raport.';
+            // Jika status akun banned (SP 3) / suspended, beri notifikasi peringatan (tetap boleh login untuk melihat pemberitahuan & bayar denda)
+            if ($user['status_akun'] === 'banned' || (($user['tipe_peminjam'] ?? '') === 'siswa' && (($user['status_sp'] ?? '') === 'SP 3' || (int)($user['poin_pelanggaran'] ?? 0) >= 75))) {
+                $_SESSION['error'] = 'AKUN ANDA BERSTATUS BANNED (SP 3 • ' . (int)$user['poin_pelanggaran'] . ' Poin). Peminjaman sarana lab terkunci dan Anda WAJIB menghadap Guru BK untuk pembinaan dan pemulihan akun.';
             } elseif ($user['status_akun'] === 'suspended') {
                 $_SESSION['warning'] = 'Akun Anda sedang berstatus DITANGGUHKAN (SUSPENDED) karena denda yang belum diselesaikan. Anda tidak dapat meminjam alat baru, namun Anda dapat menyelesaikan denda dan mengunggah bukti bayar di bawah ini.';
             } else {
@@ -144,10 +145,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <h2 class="text-xl font-bold text-black mb-6 text-center">Masuk ke Akun Anda</h2>
 
                 <?php if (isset($_SESSION['error'])): ?>
-                    <div class="mb-6 p-4 rounded-2xl bg-brand-900 border border-brand-950 text-white text-sm flex items-start gap-3">
-                        <svg class="w-5 h-5 text-white shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <div class="mb-6 p-4 rounded-2xl bg-red-50 border-2 border-red-400 text-red-900 text-sm flex items-start gap-3">
+                        <svg class="w-5 h-5 text-red-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                         <div>
-                            <span class="font-semibold block mb-0.5 text-white">Login Gagal</span>
+                            <span class="font-bold block mb-0.5 text-red-800">Pemberitahuan / Login Gagal</span>
                             <?= htmlspecialchars($_SESSION['error']); ?>
                         </div>
                     </div>
@@ -155,8 +156,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <?php endif; ?>
 
                 <?php if (isset($_SESSION['success'])): ?>
-                    <div class="mb-6 p-4 rounded-2xl bg-blue-50 border-2 border-blue-400 text-black text-sm flex items-start gap-3">
-                        <svg class="w-5 h-5 text-black shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    <div class="mb-6 p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-400 text-emerald-900 text-sm flex items-start gap-3">
+                        <svg class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                         <div>
                             <?= htmlspecialchars($_SESSION['success']); ?>
                         </div>
@@ -169,7 +170,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div>
                         <label for="identitas_email" class="block text-sm font-semibold text-black mb-2">Username / Identitas / Email</label>
                         <div class="relative">
-                            <input type="text" id="identitas_email" name="identitas_email" required autofocus placeholder="Masukkan username atau email" class="w-full bg-white border border-blue-300 rounded-2xl px-4 py-3 pl-11 text-black placeholder-black/50 focus:bg-blue-50/40 focus:outline-none focus:ring-2 focus:ring-blue-600 transition duration-150">
+                            <input type="text" id="identitas_email" name="identitas_email" required autofocus placeholder="Contoh: 0054321001 atau nama@smkinformatikasmd.sch.id" class="w-full bg-white border border-blue-300 rounded-2xl px-4 py-3 pl-11 text-black placeholder-black/50 focus:bg-blue-50/40 focus:outline-none focus:ring-2 focus:ring-blue-600 transition duration-150">
                             <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-black">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
                             </div>

@@ -161,13 +161,13 @@ $peminjaman_list = $stmt_pem->fetchAll();
         <!-- Content -->
         <main class="flex-1 p-6 md:p-8 pb-24 md:pb-8 space-y-6 relative" style="z-index:1;">
             <?php if (isset($_SESSION['success'])): ?>
-                <div class="p-4 bg-blue-50 border-2 border-blue-400 text-black rounded-2xl text-sm flex items-center gap-3">
+                <div class="p-4 bg-emerald-50 border-2 border-emerald-400 text-emerald-900 rounded-2xl text-sm flex items-center gap-3">
                     <?= htmlspecialchars($_SESSION['success']); ?>
                 </div>
                 <?php unset($_SESSION['success']); ?>
             <?php endif; ?>
             <?php if (isset($_SESSION['error'])): ?>
-                <div class="p-4 bg-brand-900 border-2 border-brand-950 text-white rounded-2xl text-sm flex items-center gap-3">
+                <div class="p-4 bg-red-50 border-2 border-red-400 text-red-900 rounded-2xl text-sm flex items-center gap-3">
                     <?= htmlspecialchars($_SESSION['error']); ?>
                 </div>
                 <?php unset($_SESSION['error']); ?>
@@ -249,13 +249,13 @@ $peminjaman_list = $stmt_pem->fetchAll();
                                         <td class="px-5 py-4">
                                             <?php
                                                 $badge = match($row['status']) {
-                                                    'Pending'   => 'bg-blue-100 text-black border-blue-300',
-                                                    'Disetujui' => 'bg-blue-200 text-black border-blue-400',
-                                                    'Dipinjam'  => 'bg-brand-700 text-white border-brand-800',
-                                                    'Selesai'    => 'bg-brand-800 text-white border-brand-900',
-                                                    'Ditolak'    => 'bg-brand-950 text-white border-brand-950',
-                                                    'Dibatalkan' => 'bg-blue-50 text-black border-blue-300',
-                                                    default      => 'bg-blue-100 text-black border-blue-300',
+                                                    'Pending'    => 'bg-amber-100 text-amber-800 border-amber-300',
+                                                    'Disetujui'  => 'bg-sky-100 text-sky-800 border-sky-300',
+                                                    'Dipinjam'   => 'bg-blue-600 text-white border-blue-700',
+                                                    'Selesai'    => 'bg-emerald-100 text-emerald-800 border-emerald-300',
+                                                    'Ditolak'    => 'bg-red-100 text-red-800 border-red-300',
+                                                    'Dibatalkan' => 'bg-red-50 text-red-700 border-red-200',
+                                                    default      => 'bg-slate-100 text-slate-700 border-slate-300',
                                                 };
                                             ?>
                                             <span class="px-2.5 py-1 rounded-full text-xs font-semibold border <?= $badge; ?>">
@@ -269,10 +269,10 @@ $peminjaman_list = $stmt_pem->fetchAll();
                                                     <input type="hidden" name="id_peminjaman" value="<?= $row['id_peminjaman']; ?>">
                                                     <input type="text" name="catatan_petugas" placeholder="Catatan petugas (opsional)..." class="w-full bg-white border border-blue-300 rounded-lg px-2.5 py-1 text-xs text-black placeholder-black/50 focus:bg-blue-50/40 focus:outline-none focus:ring-2 focus:ring-blue-600">
                                                     <div class="flex items-center justify-center gap-1.5">
-                                                        <button type="submit" name="status" value="Disetujui" class="px-3 py-1.5 bg-brand-700 hover:bg-brand-800 text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                                                        <button type="submit" name="status" value="Disetujui" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
                                                             Setujui
                                                         </button>
-                                                        <button type="submit" name="status" value="Ditolak" class="px-3 py-1.5 bg-brand-950 hover:bg-brand-900 text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                                                        <button type="submit" name="status" value="Ditolak" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
                                                             Tolak
                                                         </button>
                                                     </div>
@@ -281,7 +281,7 @@ $peminjaman_list = $stmt_pem->fetchAll();
                                                 <form action="index.php" method="POST">
                                                     <?= csrf_field(); ?>
                                                     <input type="hidden" name="id_peminjaman" value="<?= $row['id_peminjaman']; ?>">
-                                                    <button type="submit" name="status" value="Dipinjam" class="px-3.5 py-1.5 bg-brand-800 hover:bg-brand-900 text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                                                    <button type="submit" name="status" value="Dipinjam" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
                                                         Tandai Barang Diberikan (Dipinjam)
                                                     </button>
                                                 </form>

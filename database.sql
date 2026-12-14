@@ -24,7 +24,7 @@ CREATE TABLE `users` (
   `kelas` VARCHAR(50) NULL COMMENT 'Kelas untuk siswa',
   `mapel` VARCHAR(100) NULL COMMENT 'Mata pelajaran untuk guru',
   `foto_profil` VARCHAR(255) NULL COMMENT 'Path foto profil akun',
-  `poin_pelanggaran` INT NOT NULL DEFAULT 0 COMMENT 'Total akumulasi poin pelanggaran kedisiplinan siswa (125+ = banned & pengaruh raport)',
+  `poin_pelanggaran` INT NOT NULL DEFAULT 0 COMMENT 'Total akumulasi poin pelanggaran kedisiplinan siswa (75+ = SP 3 / banned & wajib menghadap Guru BK)',
   `status_sp` ENUM('Aman', 'SP 1', 'SP 2', 'SP 3') NOT NULL DEFAULT 'Aman' COMMENT 'Tingkat Surat Peringatan khusus siswa',
   `status_akun` ENUM('aktif', 'suspended', 'banned') NOT NULL DEFAULT 'aktif',
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -98,7 +98,7 @@ CREATE TABLE `riwayat_pelanggaran` (
   `id_pelanggaran` INT AUTO_INCREMENT PRIMARY KEY,
   `id_user` INT NOT NULL,
   `id_peminjaman` INT NULL,
-  `jenis_pelanggaran` VARCHAR(100) NOT NULL,
+  `jenis_pelanggaran` TEXT NOT NULL,
   `poin` INT NOT NULL DEFAULT 0,
   `keterangan` TEXT NULL,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

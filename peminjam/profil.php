@@ -217,16 +217,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="max-w-4xl mx-auto space-y-6">
 
         <?php if (isset($_SESSION['success'])): ?>
-            <div class="p-4 bg-blue-50 border-2 border-blue-400 text-black rounded-2xl text-sm flex items-center gap-3 shadow-sm">
-                <svg class="w-5 h-5 text-black shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            <div class="p-4 bg-emerald-50 border-2 border-emerald-400 text-emerald-900 rounded-2xl text-sm flex items-center gap-3 shadow-sm">
+                <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                 <?= htmlspecialchars($_SESSION['success']); ?>
             </div>
             <?php unset($_SESSION['success']); ?>
         <?php endif; ?>
 
         <?php if (isset($_SESSION['error'])): ?>
-            <div class="p-4 bg-brand-900 border-2 border-brand-950 text-white rounded-2xl text-sm flex items-center gap-3 shadow-sm">
-                <svg class="w-5 h-5 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <div class="p-4 bg-red-50 border-2 border-red-400 text-red-900 rounded-2xl text-sm flex items-center gap-3 shadow-sm">
+                <svg class="w-5 h-5 text-red-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                 <?= htmlspecialchars($_SESSION['error']); ?>
             </div>
             <?php unset($_SESSION['error']); ?>
@@ -247,7 +247,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-black border border-blue-300">
                             <?= $tipe_peminjam === 'guru' ? 'Guru' : 'Siswa'; ?>
                         </span>
-                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold <?= ($user['status_akun'] === 'aktif') ? 'bg-blue-700 text-white' : 'bg-brand-950 text-white'; ?>">
+                        <?php
+                            $prof_status_cls = match($user['status_akun']) {
+                                'aktif'     => 'bg-emerald-100 text-emerald-800 border border-emerald-300',
+                                'suspended' => 'bg-amber-100 text-amber-800 border border-amber-300',
+                                default     => 'bg-red-600 text-white border border-red-700',
+                            };
+                        ?>
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold <?= $prof_status_cls; ?>">
                             Status: <?= strtoupper($user['status_akun']); ?>
                         </span>
                     </div>
@@ -258,7 +265,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php if ($tipe_peminjam === 'siswa'): ?>
                 <div class="bg-blue-50 border border-blue-200 rounded-2xl px-4 py-3 text-left sm:text-right">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-black block">Poin Kedisiplinan</span>
-                    <span class="text-base font-extrabold text-black"><?= (int)$user['poin_pelanggaran']; ?> / 125 Poin (<?= htmlspecialchars($user['status_sp']); ?>)</span>
+                    <span class="text-base font-extrabold <?= ($user['status_sp'] === 'SP 3' || (int)$user['poin_pelanggaran'] >= 75) ? 'text-red-700' : 'text-black'; ?>"><?= (int)$user['poin_pelanggaran']; ?> / 75 Poin (<?= htmlspecialchars($user['status_sp']); ?>)</span>
                 </div>
             <?php endif; ?>
         </div>
@@ -303,13 +310,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <?php if ($tipe_peminjam === 'siswa'): ?>
                         <div>
                             <label for="kelas" class="block text-xs font-bold text-black uppercase tracking-wider mb-1.5">Kelas</label>
-                            <input type="text" id="kelas" name="kelas" required value="<?= htmlspecialchars($user['kelas'] ?? ''); ?>" placeholder="Contoh: X RPL 1"
+                            <input type="text" id="kelas" name="kelas" required value="<?= htmlspecialchars($user['kelas'] ?? ''); ?>" placeholder="Contoh: XII RPL 1"
                                    class="w-full bg-white border border-blue-300 rounded-xl px-4 py-2.5 text-sm text-black placeholder-black/50 focus:bg-blue-50/40 focus:outline-none focus:ring-2 focus:ring-blue-600">
                         </div>
                     <?php else: ?>
                         <div>
                             <label for="mapel" class="block text-xs font-bold text-black uppercase tracking-wider mb-1.5">Mata Pelajaran</label>
-                            <input type="text" id="mapel" name="mapel" required value="<?= htmlspecialchars($user['mapel'] ?? ''); ?>" placeholder="Contoh: Bahasa Indonesia"
+                            <input type="text" id="mapel" name="mapel" required value="<?= htmlspecialchars($user['mapel'] ?? ''); ?>" placeholder="Contoh: Pemrograman Web"
                                    class="w-full bg-white border border-blue-300 rounded-xl px-4 py-2.5 text-sm text-black placeholder-black/50 focus:bg-blue-50/40 focus:outline-none focus:ring-2 focus:ring-blue-600">
                         </div>
                     <?php endif; ?>

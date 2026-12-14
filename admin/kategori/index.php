@@ -123,13 +123,13 @@ if (isset($_GET['edit'])) {
         <!-- Content -->
         <main class="flex-1 p-6 md:p-8 pb-24 md:pb-8 space-y-6 relative" style="z-index:1;">
             <?php if (isset($_SESSION['success'])): ?>
-                <div class="p-4 bg-blue-50 border-2 border-blue-400 text-black rounded-2xl text-sm flex items-center gap-3">
+                <div class="p-4 bg-emerald-50 border-2 border-emerald-400 text-emerald-900 rounded-2xl text-sm flex items-center gap-3">
                     <?= htmlspecialchars($_SESSION['success']); ?>
                 </div>
                 <?php unset($_SESSION['success']); ?>
             <?php endif; ?>
             <?php if (isset($_SESSION['error'])): ?>
-                <div class="p-4 bg-brand-900 border-2 border-brand-950 text-white rounded-2xl text-sm flex items-center gap-3">
+                <div class="p-4 bg-red-50 border-2 border-red-400 text-red-900 rounded-2xl text-sm flex items-center gap-3">
                     <?= htmlspecialchars($_SESSION['error']); ?>
                 </div>
                 <?php unset($_SESSION['error']); ?>
@@ -157,7 +157,7 @@ if (isset($_GET['edit'])) {
                                    name="nama_kategori" 
                                    required 
                                    value="<?= htmlspecialchars($edit_data['nama_kategori'] ?? ''); ?>"
-                                   placeholder="Contoh: Perangkat Jaringan"
+                                   placeholder="Contoh: Perangkat Jaringan & Server"
                                    class="w-full bg-white border border-blue-300 rounded-xl px-4 py-2.5 text-sm text-black focus:outline-none focus:ring-2 focus:ring-blue-600 placeholder-black/50">
                         </div>
 
@@ -212,14 +212,14 @@ if (isset($_GET['edit'])) {
                                             </td>
                                             <td class="px-6 py-4 text-center">
                                                 <div class="flex items-center justify-center gap-2">
-                                                    <a href="index.php?edit=<?= $row['id_kategori']; ?>" class="px-3 py-1.5 bg-blue-100 text-black hover:bg-blue-200 rounded-lg text-xs font-semibold transition border border-blue-300">
+                                                    <a href="index.php?edit=<?= $row['id_kategori']; ?>" class="px-3 py-1.5 bg-blue-600 text-white hover:bg-blue-700 rounded-lg text-xs font-semibold transition shadow-sm">
                                                         Edit
                                                     </a>
                                                     <form action="index.php" method="POST" onsubmit="return confirm('Yakin ingin menghapus kategori ini?');" class="inline">
                                                         <?= csrf_field(); ?>
                                                         <input type="hidden" name="action" value="hapus">
                                                         <input type="hidden" name="id_kategori" value="<?= $row['id_kategori']; ?>">
-                                                        <button type="submit" class="px-3 py-1.5 bg-brand-950 text-white hover:bg-brand-800 rounded-lg text-xs font-semibold transition border border-brand-950">
+                                                        <button type="submit" class="px-3 py-1.5 bg-red-600 text-white hover:bg-red-700 rounded-lg text-xs font-semibold transition shadow-sm">
                                                             Hapus
                                                         </button>
                                                     </form>

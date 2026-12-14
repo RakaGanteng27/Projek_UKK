@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ");
                     $cek_tanggungan->execute(['uid' => $item['id_user']]);
                     if ($cek_tanggungan->fetchColumn() == 0) {
-                        $pdo->prepare("UPDATE users SET status_akun = 'aktif' WHERE id_user = :uid AND status_akun != 'banned' AND poin_pelanggaran < 125")->execute(['uid' => $item['id_user']]);
+                        $pdo->prepare("UPDATE users SET status_akun = 'aktif' WHERE id_user = :uid AND status_akun != 'banned' AND status_sp != 'SP 3' AND poin_pelanggaran < 75")->execute(['uid' => $item['id_user']]);
                     }
 
                     $pdo->commit();
@@ -127,6 +127,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 foreach ($detail_rows as $idx => $det) {
                     $id_det = (int)$det['id_detail'];
+                    $jml_unit = max(1, (int)$det['jumlah_pinjam']);
                     $raw_item = is_array($raw_kondisi_kembali) ? ($raw_kondisi_kembali[$id_det] ?? 'Baik') : $raw_kondisi_kembali;
                     $kondisi_item = in_array($raw_item, $valid_kondisi, true) ? $raw_item : 'Baik';
 
@@ -134,26 +135,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $spf_item   = 'Tidak Perlu';
 
                     if ($kondisi_item === 'Baik') {
-                        // Restore stok hanya untuk barang jenis Aset yang kembali dalam kondisi Baik (Habis Pakai tidak dikembalikan ke stok)
-                        if (($det['jenis_barang'] ?? 'Aset') !== 'Habis Pakai') {
+                        // Restore stok HANYA untuk barang jenis Aset yang kembali dalam kondisi Baik (bukan Habis Pakai)
+                        if (($det['jenis_barang'] ?? 'Aset') === 'Aset') {
                             $restore_stok_stmt->execute([
-                                'jml'      => $det['jumlah_pinjam'],
+                                'jml'      => $jml_unit,
                                 'idsarana' => $det['id_sarana'],
                             ]);
                         }
                     } elseif ($kondisi_item === 'Rusak') {
-                        $denda_item += 50000;
+                        // Rusak: Rp 50.000/unit (Siswa +25 poin; Guru tanpa poin)
+                        $denda_item += 50000 * $jml_unit;
                         if (!$is_guru) {
                             $poin_pelanggaran_baru += 25;
-                            $alasan_pelanggaran[] = "Pengembalian {$det['nama_sarana']} dalam kondisi Rusak";
+                            $alasan_pelanggaran[] = "Pengembalian {$det['nama_sarana']} (x{$jml_unit}) dalam kondisi Rusak";
                         }
                     } elseif ($kondisi_item === 'Hilang') {
-                        $denda_item += $is_guru ? 150000 : 25000;
+                        // Hilang: Rp 25.000/unit + Wajib Ganti Fisik (Siswa +50 poin; Guru tanpa poin)
+                        $denda_item += 25000 * $jml_unit;
                         $spf_item = 'Wajib Mengganti';
                         $ada_wajib_mengganti = true;
                         if (!$is_guru) {
                             $poin_pelanggaran_baru += 50;
-                            $alasan_pelanggaran[] = "{$det['nama_sarana']} dilaporkan Hilang (Wajib Ganti Unit Fisik)";
+                            $alasan_pelanggaran[] = "{$det['nama_sarana']} (x{$jml_unit}) dilaporkan Hilang (Wajib Ganti Unit Fisik)";
                         }
                     }
 
@@ -171,26 +174,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $status_penggantian = $ada_wajib_mengganti ? 'Wajib Mengganti' : 'Tidak Perlu';
 
-                // Khusus Siswa: Catat poin & hitung SP (125+ poin = BANNED & berpengaruh ke raport)
+                // Khusus Siswa: Catat poin & hitung SP (75+ poin = SP 3 & BANNED, wajib menghadap Guru BK)
                 $new_sp = $user['status_sp'] ?? 'Aman';
                 $total_poin_skrg = (int)($user['poin_pelanggaran'] ?? 0);
-                $is_banned_now = ($user['status_akun'] ?? '') === 'banned' || (!$is_guru && $total_poin_skrg >= 125);
+                $is_banned_now = ($user['status_akun'] ?? '') === 'banned' || $new_sp === 'SP 3' || (!$is_guru && $total_poin_skrg >= 75);
 
                 if (!$is_guru && $poin_pelanggaran_baru > 0) {
                     $total_poin_skrg = $total_poin_skrg + $poin_pelanggaran_baru;
 
                     if ($total_poin_skrg >= 75) {
                         $new_sp = 'SP 3';
+                        $is_banned_now = true;
                     } elseif ($total_poin_skrg >= 50) {
                         $new_sp = 'SP 2';
                     } elseif ($total_poin_skrg >= 25) {
                         $new_sp = 'SP 1';
                     } else {
                         $new_sp = 'Aman';
-                    }
-
-                    if ($total_poin_skrg >= 125) {
-                        $is_banned_now = true;
                     }
 
                     // Catat ke riwayat_pelanggaran
@@ -215,12 +215,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ]);
                 }
 
-                // Jika poin >= 125 maka akun dibanned; jika belum banned tapi ada denda/wajib ganti fisik maka suspended
+                // Jika poin >= 75 (SP 3) maka akun otomatis dibanned; jika belum banned tapi ada denda/wajib ganti fisik maka suspended
                 if (!$is_guru && $is_banned_now) {
-                    $pdo->prepare("UPDATE users SET status_akun = 'banned' WHERE id_user = :uid")
+                    $pdo->prepare("UPDATE users SET status_akun = 'banned', status_sp = 'SP 3' WHERE id_user = :uid")
                         ->execute(['uid' => $pem['id_user']]);
                 } elseif ($total_denda > 0 || $status_penggantian === 'Wajib Mengganti') {
-                    $pdo->prepare("UPDATE users SET status_akun = 'suspended' WHERE id_user = :uid AND status_akun != 'banned'")
+                    $pdo->prepare("UPDATE users SET status_akun = 'suspended' WHERE id_user = :uid AND status_akun != 'banned' AND status_sp != 'SP 3'")
                         ->execute(['uid' => $pem['id_user']]);
                 }
 
@@ -235,7 +235,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $msg .= " Siswa dikenakan +{$poin_pelanggaran_baru} Poin Pelanggaran (Total: {$total_poin_skrg} Poin, Status: {$new_sp}).";
                 }
                 if (!$is_guru && $is_banned_now) {
-                    $msg .= " PERHATIAN: Poin siswa mencapai {$total_poin_skrg} (≥ 125), akun & nama siswa otomatis BANNED tidak dapat meminjam lagi dan berpengaruh terhadap penilaian raport.";
+                    $msg .= " PERHATIAN: Poin siswa mencapai {$total_poin_skrg} (≥ 75 / SP 3), akun otomatis BANNED dan siswa wajib menghadap Guru BK untuk pembinaan & pemulihan akun.";
                 }
                 if ($total_denda > 0) {
                     $msg .= ' Denda sebesar ' . format_rupiah($total_denda) . ' telah dicatat.';
@@ -344,16 +344,16 @@ $pending_replacements = $pdo->query("
         <!-- Content -->
         <main class="flex-1 p-6 md:p-8 pb-24 md:pb-8 space-y-6 relative" style="z-index:1;">
             <?php if (isset($_SESSION['success'])): ?>
-                <div class="p-4 bg-blue-50 border-2 border-blue-400 text-black rounded-2xl text-sm flex items-center gap-3 shadow-sm">
-                    <svg class="w-5 h-5 text-black shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <div class="p-4 bg-emerald-50 border-2 border-emerald-400 text-emerald-900 rounded-2xl text-sm flex items-center gap-3 shadow-sm">
+                    <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                     <?= htmlspecialchars($_SESSION['success']); ?>
                 </div>
                 <?php unset($_SESSION['success']); ?>
             <?php endif; ?>
 
             <?php if (isset($_SESSION['error'])): ?>
-                <div class="p-4 bg-brand-900 border-2 border-brand-950 text-white rounded-2xl text-sm flex items-center gap-3 shadow-sm">
-                    <svg class="w-5 h-5 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <div class="p-4 bg-red-50 border-2 border-red-400 text-red-900 rounded-2xl text-sm flex items-center gap-3 shadow-sm">
+                    <svg class="w-5 h-5 text-red-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     <?= htmlspecialchars($_SESSION['error']); ?>
                 </div>
                 <?php unset($_SESSION['error']); ?>
@@ -361,18 +361,18 @@ $pending_replacements = $pdo->query("
 
             <!-- Section 1: Daftar Sarana Hilang yang Wajib Diganti Fisik -->
             <?php if (!empty($pending_replacements)): ?>
-            <div class="bg-white border-2 border-brand-800 rounded-2xl shadow-sm overflow-hidden">
-                <div class="px-6 py-4 bg-brand-900 border-b border-blue-800 flex items-center justify-between gap-3 flex-wrap">
+            <div class="bg-white border-2 border-red-400 rounded-2xl shadow-sm overflow-hidden">
+                <div class="px-6 py-4 bg-red-600 border-b border-red-700 flex items-center justify-between gap-3 flex-wrap">
                     <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-white text-black flex items-center justify-center font-bold shadow-sm shrink-0">
-                            <svg class="w-5 h-5 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                        <div class="w-10 h-10 rounded-xl bg-white text-red-600 flex items-center justify-center font-bold shadow-sm shrink-0">
+                            <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
                         </div>
                         <div>
                             <h3 class="text-base font-bold text-white">Kewajiban Penggantian Unit Fisik (Barang Hilang)</h3>
-                            <p class="text-xs text-white">Peminjam diwajibkan menyerahkan unit fisik baru yang sama/setara ke Petugas Lab Komputer.</p>
+                            <p class="text-xs text-red-100">Peminjam diwajibkan menyerahkan unit fisik baru yang sama/setara ke Petugas Lab Komputer.</p>
                         </div>
                     </div>
-                    <span class="px-3 py-1 bg-blue-100 text-black border border-blue-300 rounded-full text-xs font-bold"><?= count($pending_replacements); ?> Barang Belum Diganti</span>
+                    <span class="px-3 py-1 bg-white text-red-700 border border-red-200 rounded-full text-xs font-bold"><?= count($pending_replacements); ?> Barang Belum Diganti</span>
                 </div>
 
                 <div class="overflow-x-auto bg-white">
@@ -410,7 +410,7 @@ $pending_replacements = $pdo->query("
                                         <?= csrf_field(); ?>
                                         <input type="hidden" name="action" value="terima_pengganti">
                                         <input type="hidden" name="id_detail" value="<?= $pr['id_detail']; ?>">
-                                        <button type="submit" class="px-3 py-1.5 bg-brand-800 hover:bg-brand-900 text-white rounded-lg text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
+                                        <button type="submit" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
                                             <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                                             Terima Barang Pengganti
                                         </button>
@@ -476,9 +476,17 @@ $pending_replacements = $pdo->query("
                                             <div class="flex items-center gap-1.5">
                                                 <span class="font-bold text-black"><?= htmlspecialchars($row['nama_peminjam']); ?></span>
                                                 <?php if ($is_guru): ?>
-                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-200 text-black border border-blue-400">Guru</span>
+                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-300">Guru</span>
                                                 <?php else: ?>
-                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-black border border-blue-300">Siswa (<?= htmlspecialchars($row['status_sp'] ?? 'Aman'); ?>)</span>
+                                                    <?php
+                                                        $sp_row = $row['status_sp'] ?? 'Aman';
+                                                        $sp_cls = match($sp_row) {
+                                                            'SP 3'  => 'bg-red-100 text-red-800 border-red-300',
+                                                            'SP 1', 'SP 2' => 'bg-amber-100 text-amber-800 border-amber-300',
+                                                            default => 'bg-emerald-100 text-emerald-800 border-emerald-300',
+                                                        };
+                                                    ?>
+                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border <?= $sp_cls; ?>">Siswa (<?= htmlspecialchars($sp_row); ?>)</span>
                                                 <?php endif; ?>
                                             </div>
                                             <span class="text-xs text-black font-mono">ID: <?= htmlspecialchars($row['identitas']); ?></span>
@@ -486,16 +494,16 @@ $pending_replacements = $pdo->query("
                                         <td class="px-5 py-4 text-xs">
                                             <span class="font-bold text-black block"><?= date('d/m/Y', strtotime($row['tgl_selesai'])); ?></span>
                                             <?php if ($is_late): ?>
-                                                <span class="inline-block mt-0.5 px-2 py-0.5 bg-brand-950 text-white border border-brand-950 text-[10px] font-bold rounded">
+                                                <span class="inline-block mt-0.5 px-2 py-0.5 bg-red-600 text-white border border-red-700 text-[10px] font-bold rounded">
                                                     TERLAMBAT (<?= $late_days; ?> hari)
                                                 </span>
                                                 <?php if (!$is_guru): ?>
-                                                    <span class="block mt-0.5 text-[10px] text-black font-semibold">
+                                                    <span class="block mt-0.5 text-[10px] text-red-700 font-semibold">
                                                         Denda: <?= format_rupiah($late_days * 5000); ?> (+10 Poin SP)
                                                     </span>
                                                 <?php endif; ?>
                                             <?php else: ?>
-                                                <span class="text-[11px] text-black font-semibold">Tepat Waktu</span>
+                                                <span class="inline-block mt-0.5 px-2 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-bold rounded">Tepat Waktu</span>
                                             <?php endif; ?>
                                         </td>
                                         <td class="px-5 py-4 text-xs">
@@ -521,14 +529,14 @@ $pending_replacements = $pdo->query("
                                                         <?php endif; ?>
                                                         <select name="kondisi_kembali[<?= (int)$it['id_detail']; ?>]" class="w-full bg-white border border-blue-300 rounded-lg px-2.5 py-1.5 text-xs text-black focus:outline-none focus:ring-2 focus:ring-blue-600 font-medium">
                                                             <option value="Baik" class="bg-white text-black">Kondisi: Baik (Normal)</option>
-                                                            <option value="Rusak" class="bg-white text-black">Kondisi: Rusak <?= $is_guru ? '(Denda Rp 50rb)' : '(Servis Rp 50rb + 25 Poin)'; ?></option>
-                                                            <option value="Hilang" class="bg-white text-black">Kondisi: Hilang <?= $is_guru ? '(Denda Rp 150rb + Ganti Baru)' : '(Wajib Ganti Fisik + 50 Poin)'; ?></option>
+                                                            <option value="Rusak" class="bg-white text-black">Kondisi: Rusak <?= $is_guru ? '(Denda Rp 50rb/unit)' : '(Denda Rp 50rb/unit + 25 Poin)'; ?></option>
+                                                            <option value="Hilang" class="bg-white text-black">Kondisi: Hilang <?= $is_guru ? '(Denda Rp 25rb/unit + Wajib Ganti Fisik)' : '(Denda Rp 25rb/unit + Wajib Ganti Fisik + 50 Poin)'; ?></option>
                                                         </select>
                                                     </div>
                                                     <?php endforeach; ?>
                                                 </div>
 
-                                                <button type="submit" class="w-full px-3 py-1.5 bg-brand-800 hover:bg-brand-900 text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                                                <button type="submit" class="w-full px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
                                                     Proses Kembalikan
                                                 </button>
                                             </form>

@@ -119,6 +119,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 set_flash('success', 'Data pengguna berhasil diperbarui!');
             }
+        } elseif ($action === 'reset_sp') {
+            $id_user = (int)($_POST['id_user'] ?? 0);
+            if ($id_user > 0) {
+                $stmt = $pdo->prepare("UPDATE users SET poin_pelanggaran = 0, status_sp = 'Aman', status_akun = 'aktif' WHERE id_user = :id");
+                $stmt->execute(['id' => $id_user]);
+                set_flash('success', 'Poin pelanggaran berhasil direset dan akun dipulihkan (Pasca BK)!');
+            }
         } elseif ($action === 'hapus') {
             $id_user = (int)($_POST['id_user'] ?? 0);
             if ($id_user > 0 && $id_user !== $_SESSION['user_id']) {
@@ -212,14 +219,14 @@ if (isset($_GET['edit'])) {
         <!-- Content -->
         <main class="flex-1 p-6 md:p-8 pb-24 md:pb-8 space-y-6 relative" style="z-index:1;">
             <?php if (isset($_SESSION['success'])): ?>
-                <div class="p-4 bg-blue-50 border-2 border-blue-400 text-black rounded-2xl text-sm flex items-center gap-3">
+                <div class="p-4 bg-emerald-50 border-2 border-emerald-400 text-emerald-900 rounded-2xl text-sm flex items-center gap-3">
                     <?= htmlspecialchars($_SESSION['success']); ?>
                 </div>
                 <?php unset($_SESSION['success']); ?>
             <?php endif; ?>
 
             <?php if (isset($_SESSION['error'])): ?>
-                <div class="p-4 bg-brand-900 border-2 border-brand-950 text-white rounded-2xl text-sm flex items-center gap-3">
+                <div class="p-4 bg-red-50 border-2 border-red-400 text-red-900 rounded-2xl text-sm flex items-center gap-3">
                     <?= htmlspecialchars($_SESSION['error']); ?>
                 </div>
                 <?php unset($_SESSION['error']); ?>
@@ -247,7 +254,7 @@ if (isset($_GET['edit'])) {
                                    name="nama" 
                                    required 
                                    value="<?= htmlspecialchars($edit_data['nama'] ?? ''); ?>"
-                                   placeholder="Contoh: Petugas Lab 2"
+                                   placeholder="Contoh: Raka Pratama"
                                    class="w-full bg-white border border-blue-300 rounded-xl px-4 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-blue-600 placeholder-black/50">
                         </div>
 
@@ -258,7 +265,7 @@ if (isset($_GET['edit'])) {
                                    name="identitas" 
                                    required 
                                    value="<?= htmlspecialchars($edit_data['identitas'] ?? ''); ?>"
-                                   placeholder="Contoh: petugaslab2"
+                                   placeholder="Contoh: 0054321001 / petugaslab"
                                    class="w-full bg-white border border-blue-300 rounded-xl px-4 py-2 text-sm text-black font-mono focus:outline-none focus:ring-2 focus:ring-blue-600 placeholder-black/50">
                         </div>
 
@@ -269,7 +276,7 @@ if (isset($_GET['edit'])) {
                                    name="email" 
                                    required 
                                    value="<?= htmlspecialchars($edit_data['email'] ?? ''); ?>"
-                                   placeholder="user@lab.sch.id"
+                                   placeholder="Contoh: nama@smkinformatikasmd.sch.id"
                                    class="w-full bg-white border border-blue-300 rounded-xl px-4 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-blue-600 placeholder-black/50">
                         </div>
 
@@ -296,7 +303,7 @@ if (isset($_GET['edit'])) {
                                        id="kelas" 
                                        name="kelas" 
                                        value="<?= htmlspecialchars($edit_data['kelas'] ?? ''); ?>"
-                                       placeholder="Contoh: X RPL 1"
+                                       placeholder="Contoh: XII RPL 1"
                                        class="w-full bg-white border border-blue-300 rounded-xl px-4 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-blue-600 placeholder-black/50">
                             </div>
                             <div id="mapel-field" class="<?= ($form_role === 'peminjam' && $form_tipe === 'guru') ? '' : 'hidden'; ?>">
@@ -305,7 +312,7 @@ if (isset($_GET['edit'])) {
                                        id="mapel" 
                                        name="mapel" 
                                        value="<?= htmlspecialchars($edit_data['mapel'] ?? ''); ?>"
-                                       placeholder="Contoh: Bahasa Indonesia"
+                                       placeholder="Contoh: Pemrograman Web"
                                        class="w-full bg-white border border-blue-300 rounded-xl px-4 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-blue-600 placeholder-black/50">
                             </div>
                         </div>
@@ -399,32 +406,60 @@ if (isset($_GET['edit'])) {
                                                 <span class="px-2.5 py-1 rounded-md font-semibold bg-blue-200 text-black border border-blue-400">Guru</span>
                                             <?php else: ?>
                                                 <div class="flex flex-col gap-0.5">
-                                                    <span class="px-2.5 py-1 rounded-md font-semibold bg-blue-100 text-black border border-blue-300 inline-block w-fit">Siswa</span>
-                                                    <span class="text-[10px] font-bold text-black">
-                                                        <?= htmlspecialchars($row['status_sp'] ?? 'Aman'); ?> (<?= (int)($row['poin_pelanggaran'] ?? 0); ?>/125 Poin)
+                                                    <span class="px-2.5 py-1 rounded-md font-semibold bg-sky-100 text-sky-800 border border-sky-300 inline-block w-fit">Siswa</span>
+                                                    <?php
+                                                        $sp_user = $row['status_sp'] ?? 'Aman';
+                                                        $poin_user = (int)($row['poin_pelanggaran'] ?? 0);
+                                                        $is_row_banned = ($row['status_akun'] === 'banned' || $sp_user === 'SP 3' || $poin_user >= 75);
+                                                        $sp_badge_cls = match($sp_user) {
+                                                            'SP 3'         => 'bg-red-100 text-red-800 border-red-300',
+                                                            'SP 1', 'SP 2' => 'bg-amber-100 text-amber-800 border-amber-300',
+                                                            default        => 'bg-emerald-100 text-emerald-800 border-emerald-300',
+                                                        };
+                                                    ?>
+                                                    <span class="inline-block w-fit px-2 py-0.5 rounded-full text-[10px] font-bold border <?= $sp_badge_cls; ?>">
+                                                        <?= htmlspecialchars($sp_user); ?> (<?= $poin_user; ?>/75 Poin)
                                                     </span>
-                                                    <?php if ((int)($row['poin_pelanggaran'] ?? 0) >= 125 || $row['status_akun'] === 'banned'): ?>
-                                                        <span class="text-[10px] font-extrabold text-black underline">Banned • Raport Terdampak</span>
+                                                    <?php if ($is_row_banned): ?>
+                                                        <span class="text-[10px] font-extrabold text-red-700">Banned (SP 3 • Wajib BK)</span>
                                                     <?php endif; ?>
                                                 </div>
                                             <?php endif; ?>
                                         </td>
                                         <td class="px-4 py-4 text-xs">
-                                            <span class="px-2.5 py-1 rounded-full font-semibold border <?= $row['status_akun'] === 'aktif' ? 'bg-blue-100 text-black border-blue-300' : 'bg-brand-950 text-white border-brand-950'; ?>">
+                                            <?php
+                                                $akun_badge = match($row['status_akun']) {
+                                                    'aktif'     => 'bg-emerald-100 text-emerald-800 border-emerald-300',
+                                                    'suspended' => 'bg-amber-100 text-amber-800 border-amber-300',
+                                                    'banned'    => 'bg-red-600 text-white border-red-700',
+                                                    default     => 'bg-slate-100 text-slate-700 border-slate-300',
+                                                };
+                                            ?>
+                                            <span class="px-2.5 py-1 rounded-full font-semibold border <?= $akun_badge; ?>">
                                                 <?= strtoupper($row['status_akun']); ?>
                                             </span>
                                         </td>
                                         <td class="px-4 py-4 text-center">
                                             <div class="flex items-center justify-center gap-1.5 flex-wrap">
-                                                <a href="index.php?edit=<?= $row['id_user']; ?>" class="px-2.5 py-1.5 bg-blue-100 text-black hover:bg-blue-200 rounded-lg text-xs font-semibold border border-blue-300">
+                                                <a href="index.php?edit=<?= $row['id_user']; ?>" class="px-2.5 py-1.5 bg-blue-600 text-white hover:bg-blue-700 rounded-lg text-xs font-semibold shadow-sm transition">
                                                     Edit
                                                 </a>
+                                                <?php if ($row['role'] === 'peminjam' && (($row['tipe_peminjam'] ?? 'siswa') === 'siswa') && ((int)($row['poin_pelanggaran'] ?? 0) > 0 || ($row['status_sp'] ?? 'Aman') !== 'Aman' || $row['status_akun'] === 'banned')): ?>
+                                                    <form action="index.php" method="POST" onsubmit="return confirm('Reset poin pelanggaran siswa ini ke 0, ubah SP menjadi Aman, dan pulihkan status akun menjadi Aktif (Pasca BK)?');" class="inline">
+                                                        <?= csrf_field(); ?>
+                                                        <input type="hidden" name="action" value="reset_sp">
+                                                        <input type="hidden" name="id_user" value="<?= $row['id_user']; ?>">
+                                                        <button type="submit" class="px-2.5 py-1.5 bg-emerald-600 text-white hover:bg-emerald-700 rounded-lg text-xs font-semibold shadow-sm transition">
+                                                            Reset Poin &amp; Pulihkan Akun (Pasca BK)
+                                                        </button>
+                                                    </form>
+                                                <?php endif; ?>
                                                 <?php if ($row['id_user'] !== $_SESSION['user_id']): ?>
                                                     <form action="index.php" method="POST" onsubmit="return confirm('Hapus akun ini?');" class="inline">
                                                         <?= csrf_field(); ?>
                                                         <input type="hidden" name="action" value="hapus">
                                                         <input type="hidden" name="id_user" value="<?= $row['id_user']; ?>">
-                                                        <button type="submit" class="px-2.5 py-1.5 bg-brand-950 text-white hover:bg-brand-800 rounded-lg text-xs font-semibold border border-brand-950">
+                                                        <button type="submit" class="px-2.5 py-1.5 bg-red-600 text-white hover:bg-red-700 rounded-lg text-xs font-semibold shadow-sm transition">
                                                             Hapus
                                                         </button>
                                                     </form>

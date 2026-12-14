@@ -9,7 +9,7 @@ check_role(['peminjam']);
 
 $user_id = (int)$_SESSION['user_id'];
 
-$stmt_u = $pdo->prepare("SELECT status_akun, tipe_peminjam, poin_pelanggaran FROM users WHERE id_user = :uid");
+$stmt_u = $pdo->prepare("SELECT status_akun, status_sp, tipe_peminjam, poin_pelanggaran FROM users WHERE id_user = :uid");
 $stmt_u->execute(['uid' => $user_id]);
 $u_row = $stmt_u->fetch();
 
@@ -21,7 +21,7 @@ $cek_tanggungan = $pdo->prepare("
 $cek_tanggungan->execute(['uid' => $user_id]);
 
 $is_banned = ($u_row['status_akun'] ?? '') === 'banned' ||
-    (($u_row['tipe_peminjam'] ?? 'siswa') === 'siswa' && (int)($u_row['poin_pelanggaran'] ?? 0) >= 125);
+    (($u_row['tipe_peminjam'] ?? 'siswa') === 'siswa' && (($u_row['status_sp'] ?? '') === 'SP 3' || (int)($u_row['poin_pelanggaran'] ?? 0) >= 75));
 $can_borrow = !$is_banned && ($u_row['status_akun'] ?? 'aktif') === 'aktif' && $cek_tanggungan->fetchColumn() == 0;
 
 $kategori_list = $pdo->query("SELECT * FROM kategori ORDER BY nama_kategori ASC")->fetchAll();
@@ -143,18 +143,26 @@ $sarana_list = $pdo->query("
                                         </td>
                                         <td class="px-5 py-4 text-center font-extrabold text-sm text-black"><?= (int)$sr['stok']; ?></td>
                                         <td class="px-5 py-4">
-                                            <span class="px-2.5 py-0.5 rounded-full font-bold border <?= $sr['kondisi'] === 'Baik' ? 'bg-blue-100 text-black border-blue-300' : 'bg-brand-950 text-white border-brand-950'; ?>">
+                                            <?php
+                                                $kat_kondisi_cls = match($sr['kondisi']) {
+                                                    'Baik'   => 'bg-emerald-100 text-emerald-800 border-emerald-300',
+                                                    'Rusak'  => 'bg-amber-100 text-amber-800 border-amber-300',
+                                                    'Hilang' => 'bg-red-100 text-red-800 border-red-300',
+                                                    default  => 'bg-slate-100 text-slate-700 border-slate-300',
+                                                };
+                                            ?>
+                                            <span class="px-2.5 py-0.5 rounded-full font-bold border <?= $kat_kondisi_cls; ?>">
                                                 <?= htmlspecialchars($sr['kondisi']); ?>
                                             </span>
                                         </td>
                                         <td class="px-5 py-4 text-black"><?= htmlspecialchars($sr['keterangan'] ?: '—'); ?></td>
                                         <td class="px-5 py-4 text-center">
                                             <?php if ($can_borrow && (int)$sr['stok'] > 0 && $sr['kondisi'] === 'Baik'): ?>
-                                                <a href="ajukan.php?sarana=<?= (int)$sr['id_sarana']; ?>" class="px-3.5 py-1.5 bg-brand-800 hover:bg-brand-900 text-white rounded-lg text-xs font-bold transition inline-block">
+                                                <a href="ajukan.php?sarana=<?= (int)$sr['id_sarana']; ?>" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition inline-block shadow-sm">
                                                     Pinjam
                                                 </a>
                                             <?php else: ?>
-                                                <span class="px-3 py-1 bg-blue-50 text-black border border-blue-200 rounded-lg text-[11px] font-semibold inline-block">
+                                                <span class="px-3 py-1 <?= !$can_borrow ? 'bg-red-50 text-red-700 border-red-200' : 'bg-amber-50 text-amber-800 border-amber-200'; ?> border rounded-lg text-[11px] font-semibold inline-block">
                                                     <?= !$can_borrow ? 'Terkunci' : ((int)$sr['stok'] <= 0 ? 'Stok Habis' : 'Tidak Tersedia'); ?>
                                                 </span>
                                             <?php endif; ?>

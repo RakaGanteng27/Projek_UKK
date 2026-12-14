@@ -25,7 +25,21 @@ try {
     $tipe_peminjam = $user_profile['tipe_peminjam'] ?? 'siswa';
     $poin_siswa    = (int)($user_profile['poin_pelanggaran'] ?? 0);
     $status_sp     = $user_profile['status_sp'] ?? 'Aman';
-    $is_banned     = ($status_akun === 'banned') || ($tipe_peminjam === 'siswa' && $poin_siswa >= 125);
+    $is_banned     = ($status_akun === 'banned') || ($tipe_peminjam === 'siswa' && ($status_sp === 'SP 3' || $poin_siswa >= 75));
+
+    // Ambil Riwayat Pelanggaran Khusus Siswa
+    $riwayat_pelanggaran = [];
+    if ($tipe_peminjam === 'siswa') {
+        $stmt_pel = $pdo->prepare("
+            SELECT rp.*, p.kode_peminjaman
+            FROM riwayat_pelanggaran rp
+            LEFT JOIN peminjaman p ON rp.id_peminjaman = p.id_peminjaman
+            WHERE rp.id_user = :uid
+            ORDER BY rp.created_at DESC
+        ");
+        $stmt_pel->execute(['uid' => $user_id]);
+        $riwayat_pelanggaran = $stmt_pel->fetchAll();
+    }
 
     // Ambil Peminjaman yang Sedang Dipinjam & Sudah Jatuh Tempo / Terlambat (tgl_selesai <= hari ini)
     $stmt_jt = $pdo->prepare("
@@ -108,6 +122,7 @@ try {
     $status_sp = 'Aman';
     $is_banned = false;
     $riwayat_ringkas = [];
+    $riwayat_pelanggaran = [];
 }
 ?>
 <!DOCTYPE html>
@@ -179,24 +194,24 @@ try {
 
             <!-- Flash Messages -->
             <?php if (isset($_SESSION['success'])): ?>
-                <div class="p-4 bg-blue-50 border-2 border-blue-400 text-black rounded-2xl text-sm flex items-center gap-3 shadow-sm">
-                    <svg class="w-5 h-5 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                <div class="p-4 bg-emerald-50 border-2 border-emerald-400 text-emerald-900 rounded-2xl text-sm flex items-center gap-3 shadow-sm">
+                    <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                     <?= htmlspecialchars($_SESSION['success']); ?>
                 </div>
                 <?php unset($_SESSION['success']); ?>
             <?php endif; ?>
 
             <?php if (isset($_SESSION['warning'])): ?>
-                <div class="p-4 bg-blue-100 border-2 border-blue-600 text-black rounded-2xl text-sm flex items-center gap-3 shadow-sm">
-                    <svg class="w-5 h-5 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                <div class="p-4 bg-amber-50 border-2 border-amber-400 text-amber-900 rounded-2xl text-sm flex items-center gap-3 shadow-sm">
+                    <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                     <?= htmlspecialchars($_SESSION['warning']); ?>
                 </div>
                 <?php unset($_SESSION['warning']); ?>
             <?php endif; ?>
 
             <?php if (isset($_SESSION['error'])): ?>
-                <div class="p-4 bg-brand-900 border-2 border-brand-950 text-white rounded-2xl text-sm flex items-center gap-3 shadow-sm">
-                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <div class="p-4 bg-red-600 border-2 border-red-700 text-white rounded-2xl text-sm flex items-center gap-3 shadow-sm">
+                    <svg class="w-5 h-5 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                     <?= htmlspecialchars($_SESSION['error']); ?>
                 </div>
                 <?php unset($_SESSION['error']); ?>
@@ -233,19 +248,19 @@ try {
                                     <div class="flex items-center gap-2 flex-wrap">
                                         <span class="font-mono font-bold text-xs text-black"><?= htmlspecialchars($jt['kode_peminjaman']); ?></span>
                                         <?php if ($hari_telat > 0): ?>
-                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-950 text-white">Terlambat <?= $hari_telat; ?> Hari</span>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-600 text-white">Terlambat <?= $hari_telat; ?> Hari</span>
                                         <?php else: ?>
-                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-200 text-black border border-blue-400">Jatuh Tempo Hari Ini</span>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">Jatuh Tempo Hari Ini</span>
                                         <?php endif; ?>
                                     </div>
                                     <p class="text-xs text-black mt-1">
                                         Batas Kembali: <strong><?= date('d/m/Y', strtotime($jt['tgl_selesai'])); ?></strong> • <?= (int)$jt['total_item']; ?> item
                                         <?php if ($tipe_peminjam === 'siswa' && $hari_telat > 0): ?>
-                                            • Estimasi denda keterlambatan: <strong><?= format_rupiah($hari_telat * 5000); ?></strong> (+10 poin SP saat dikembalikan)
+                                            • Estimasi denda keterlambatan: <strong class="text-red-700"><?= format_rupiah($hari_telat * 5000); ?></strong> (+10 poin SP saat dikembalikan)
                                         <?php endif; ?>
                                     </p>
                                 </div>
-                                <a href="detail.php?id=<?= (int)$jt['id_peminjaman']; ?>" class="px-3.5 py-2 bg-brand-800 hover:bg-brand-900 text-white rounded-xl text-xs font-bold text-center shrink-0 transition">
+                                <a href="detail.php?id=<?= (int)$jt['id_peminjaman']; ?>" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold text-center shrink-0 transition">
                                     Lihat Detail
                                 </a>
                             </div>
@@ -254,18 +269,18 @@ try {
                 </div>
             <?php endif; ?>
 
-            <!-- Pemberitahuan Khusus Akun Banned (Poin >= 125) -->
+            <!-- Pemberitahuan Khusus Akun Banned (SP 3 / Poin >= 75) -->
             <?php if ($is_banned): ?>
-                <div class="p-5 bg-brand-950 border-2 border-brand-900 text-white rounded-3xl shadow-glow space-y-2">
+                <div class="p-5 bg-red-600 border-2 border-red-700 text-white rounded-3xl shadow-glow space-y-2">
                     <div class="flex items-center gap-3 flex-wrap">
-                        <span class="px-3 py-1 rounded-full bg-white text-black text-xs font-extrabold uppercase tracking-wider">Akun &amp; Nama Banned</span>
-                        <span class="text-xs font-bold text-white"><?= $poin_siswa; ?> / 125 Poin Pelanggaran</span>
+                        <span class="px-3 py-1 rounded-full bg-white text-red-700 text-xs font-extrabold uppercase tracking-wider">Akun Banned • SP 3</span>
+                        <span class="text-xs font-bold text-red-100"><?= $poin_siswa; ?> / 75 Poin Pelanggaran</span>
                     </div>
                     <p class="text-sm font-bold text-white">
-                        Akun dan nama Anda telah dibanned karena akumulasi poin pelanggaran mencapai 125 poin atau lebih.
+                        Akun Anda dibanned karena mencapai status SP 3 (≥ 75 poin pelanggaran). Fitur peminjaman sarana lab terkunci.
                     </p>
-                    <p class="text-xs text-white leading-relaxed">
-                        Anda <strong>tidak dapat meminjam sarana lab lagi</strong>, dan catatan pelanggaran ini <strong>berpengaruh terhadap penilaian kedisiplinan di raport</strong>. Silakan hubungi Wali Kelas, Guru BK, atau Petugas Lab Komputer untuk tindak lanjut pembinaan.
+                    <p class="text-xs text-red-50 leading-relaxed">
+                        Anda <strong>WAJIB menghadap Guru BK</strong> untuk pembinaan kedisiplinan. Akun hanya dapat dipulihkan oleh Admin setelah proses pembinaan bersama Guru BK selesai.
                     </p>
                 </div>
             <?php endif; ?>
@@ -276,30 +291,30 @@ try {
                     <div class="flex items-center gap-2 mb-2 flex-wrap">
                         <span class="text-[10px] font-bold text-black uppercase tracking-wider">Informasi Akun</span>
                         <?php if ($tipe_peminjam === 'guru'): ?>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-black border border-blue-300 inline-flex items-center gap-1">Guru</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-300 inline-flex items-center gap-1">Guru</span>
                         <?php else: ?>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-black border border-blue-300 inline-flex items-center gap-1">Siswa</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-300 inline-flex items-center gap-1">Siswa</span>
                         <?php endif; ?>
 
                         <?php if ($is_banned): ?>
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-950 text-white border border-brand-950">
-                                <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span> Banned (Raport Terdampak)
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-600 text-white border border-red-700">
+                                <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span> Banned (SP 3 • Wajib Guru BK)
                             </span>
                         <?php elseif ($status_akun === 'suspended' || !empty($denda_belum_lunas) || !empty($barang_hilang_list)): ?>
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-900 text-white border border-brand-950">
-                                <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span> Ditangguhkan
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                                <span class="w-2 h-2 rounded-full bg-amber-600 animate-pulse"></span> Ditangguhkan (Suspended)
                             </span>
                         <?php else: ?>
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-700 text-white border border-blue-800">
-                                <span class="w-2 h-2 rounded-full bg-white"></span> Aktif
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                <span class="w-2 h-2 rounded-full bg-emerald-600"></span> Aktif
                             </span>
                         <?php endif; ?>
                     </div>
                     <h2 class="text-xl sm:text-2xl font-extrabold text-black"><?= htmlspecialchars($_SESSION['nama']); ?></h2>
                     <p class="text-xs text-black mt-1"><?= $tipe_peminjam === 'guru' ? 'NIP / NUPTK' : 'NISN'; ?>: <span class="font-mono text-black font-semibold"><?= htmlspecialchars($_SESSION['identitas']); ?></span> | Email: <?= htmlspecialchars($_SESSION['email']); ?></p>
                     <div class="mt-2">
-                        <a href="profil.php" class="inline-flex items-center gap-1.5 text-xs font-bold text-black underline hover:opacity-80">
-                            <svg class="w-3.5 h-3.5 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <a href="profil.php" class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 underline hover:text-blue-900">
+                            <svg class="w-3.5 h-3.5 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                             Edit Data Diri &amp; Ganti Password
                         </a>
                     </div>
@@ -307,19 +322,19 @@ try {
 
                 <?php if ($is_banned): ?>
                     <div class="flex flex-col items-start md:items-end gap-1">
-                        <button type="button" disabled class="bg-brand-950 text-white font-semibold px-5 py-3 rounded-2xl cursor-not-allowed inline-flex items-center gap-2 border border-brand-950">
+                        <button type="button" disabled class="bg-red-600 text-white font-semibold px-5 py-3 rounded-2xl cursor-not-allowed inline-flex items-center gap-2 border border-red-700">
                             <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
-                            Akun Dibanned Permanen
+                            Akun Dibanned (SP 3)
                         </button>
-                        <span class="text-[11px] text-black font-semibold">Poin ≥ 125: tidak dapat meminjam lagi &amp; berpengaruh pada raport</span>
+                        <span class="text-[11px] text-red-700 font-semibold">Poin ≥ 75 (SP 3): wajib menghadap Guru BK untuk pemulihan</span>
                     </div>
                 <?php elseif ($status_akun === 'suspended' || !empty($denda_belum_lunas) || !empty($barang_hilang_list)): ?>
                     <div class="flex flex-col items-start md:items-end gap-1">
-                        <button type="button" disabled class="bg-blue-100 text-black font-semibold px-5 py-3 rounded-2xl cursor-not-allowed inline-flex items-center gap-2 border border-blue-300">
-                            <svg class="w-5 h-5 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                        <button type="button" disabled class="bg-amber-100 text-amber-900 font-semibold px-5 py-3 rounded-2xl cursor-not-allowed inline-flex items-center gap-2 border border-amber-300">
+                            <svg class="w-5 h-5 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                             Peminjaman Baru Terkunci
                         </button>
-                        <span class="text-[11px] text-black font-medium">Selesaikan kewajiban denda / penggantian fisik</span>
+                        <span class="text-[11px] text-amber-800 font-medium">Selesaikan kewajiban denda / penggantian fisik</span>
                     </div>
                 <?php else: ?>
                     <a href="ajukan.php" class="bg-gradient-to-r from-brand-900 via-brand-800 to-brand-700 hover:from-brand-950 hover:to-brand-800 text-white font-semibold px-5 py-3 rounded-2xl shadow-md transition duration-150 inline-flex items-center gap-2">
@@ -330,27 +345,31 @@ try {
             </div>
 
             <?php if ($tipe_peminjam === 'siswa'): ?>
-                <?php $persen_poin = min(100, (int)round(($poin_siswa / 125) * 100)); ?>
+                <?php
+                    $persen_poin = min(100, (int)round(($poin_siswa / 75) * 100));
+                    $bar_color = $is_banned ? 'bg-red-600' : ($poin_siswa >= 25 ? 'bg-amber-500' : 'bg-emerald-500');
+                    $poin_pill = $is_banned ? 'bg-red-600 text-white' : ($poin_siswa >= 25 ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-emerald-100 text-emerald-800 border border-emerald-300');
+                ?>
                 <div class="bg-white border border-blue-300 rounded-3xl p-5 shadow-sm space-y-3">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                            <h3 class="text-sm font-bold text-black">Pemberitahuan Aturan Poin SP &amp; Penilaian Raport</h3>
+                            <h3 class="text-sm font-bold text-black">Pemberitahuan Aturan Poin SP &amp; Sanksi Guru BK</h3>
                             <p class="text-xs text-black mt-0.5">
-                                SP 1 (25 poin) • SP 2 (50 poin) • SP 3 (75 poin) • <strong>BANNED &amp; Berpengaruh ke Nilai Raport (125 poin)</strong>
+                                SP 1 (25 poin) • SP 2 (50 poin) • <strong class="text-red-700">SP 3 = BANNED &amp; Wajib Menghadap Guru BK (75 poin)</strong>
                             </p>
                         </div>
-                        <span class="px-3 py-1 rounded-full text-xs font-bold <?= $is_banned ? 'bg-brand-950 text-white' : 'bg-blue-100 text-black border border-blue-300'; ?> w-fit">
-                            Poin Anda: <?= $poin_siswa; ?> / 125
+                        <span class="px-3 py-1 rounded-full text-xs font-bold <?= $poin_pill; ?> w-fit">
+                            Poin Anda: <?= $poin_siswa; ?> / 75
                         </span>
                     </div>
                     <div class="w-full h-3 bg-blue-100 rounded-full overflow-hidden border border-blue-200">
-                        <div class="h-full <?= $is_banned ? 'bg-brand-950' : 'bg-brand-800'; ?>" style="width: <?= $persen_poin; ?>%;"></div>
+                        <div class="h-full <?= $bar_color; ?>" style="width: <?= $persen_poin; ?>%;"></div>
                     </div>
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <p class="text-xs text-black">
-                            Jika poin pelanggaran mencapai <strong>125 poin</strong>, akun dan nama siswa akan otomatis <strong>dibanned</strong> dan tercatat memengaruhi <strong>penilaian raport</strong>.
+                            Jika poin pelanggaran mencapai <strong>75 poin (SP 3)</strong>, akun otomatis <strong>dibanned</strong> dan siswa <strong>wajib menghadap Guru BK</strong> untuk pembinaan serta pemulihan akun.
                         </p>
-                        <a href="kedisiplinan.php" class="text-xs font-bold text-black underline shrink-0">Lihat Catatan Kedisiplinan →</a>
+                        <a href="kedisiplinan.php" class="text-xs font-bold text-blue-700 underline shrink-0">Lihat Catatan Kedisiplinan →</a>
                     </div>
                 </div>
             <?php endif; ?>
@@ -389,7 +408,7 @@ try {
                     </div>
                     <p class="text-[10px] font-bold text-blue-100 uppercase tracking-wider pr-12"><?= $tipe_peminjam === 'siswa' ? 'Status Peringatan' : 'Katalog Lab'; ?></p>
                     <p class="text-xl font-extrabold text-white mt-3"><?= $tipe_peminjam === 'siswa' ? htmlspecialchars($status_sp) : 'Lihat Sarana'; ?></p>
-                    <p class="text-xs text-blue-100 mt-2 group-hover:underline"><?= $tipe_peminjam === 'siswa' ? "Akumulasi: {$poin_siswa} / 125 poin →" : 'Cek stok barang tersedia →'; ?></p>
+                    <p class="text-xs text-blue-100 mt-2 group-hover:underline"><?= $tipe_peminjam === 'siswa' ? "Akumulasi: {$poin_siswa} / 75 poin →" : 'Cek stok barang tersedia →'; ?></p>
                 </a>
             </div>
 
@@ -419,10 +438,15 @@ try {
                                 <?php foreach ($riwayat_ringkas as $riwayat): ?>
                                     <?php
                                         $status_riwayat = $riwayat['status'] ?? 'Pending';
-                                        $status_badge = 'bg-amber-100 text-amber-700 border border-amber-200';
-                                        if ($status_riwayat === 'Dipinjam') $status_badge = 'bg-blue-100 text-blue-700 border border-blue-200';
-                                        if ($status_riwayat === 'Selesai') $status_badge = 'bg-emerald-100 text-emerald-700 border border-emerald-200';
-                                        if (!in_array($status_riwayat, ['Pending', 'Dipinjam', 'Selesai'], true)) $status_badge = 'bg-slate-100 text-slate-600 border border-slate-200';
+                                        $status_badge = match($status_riwayat) {
+                                            'Pending'    => 'bg-amber-100 text-amber-800 border border-amber-300',
+                                            'Disetujui'  => 'bg-sky-100 text-sky-800 border border-sky-300',
+                                            'Dipinjam'   => 'bg-blue-600 text-white border border-blue-700',
+                                            'Selesai'    => 'bg-emerald-100 text-emerald-800 border border-emerald-300',
+                                            'Ditolak'    => 'bg-red-100 text-red-800 border border-red-300',
+                                            'Dibatalkan' => 'bg-red-50 text-red-700 border border-red-200',
+                                            default      => 'bg-slate-100 text-slate-600 border border-slate-200',
+                                        };
                                     ?>
                                     <tr class="hover:bg-blue-50/50 transition">
                                         <td class="px-5 py-4">
@@ -446,16 +470,16 @@ try {
             </div>
 
             <?php if (!empty($denda_belum_lunas)): ?>
-                <div id="tunggakan-denda" class="bg-white border-2 border-blue-800 rounded-3xl overflow-hidden shadow-sm">
-                    <div class="px-5 py-4 bg-brand-900 border-b border-blue-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div id="tunggakan-denda" class="bg-white border-2 border-red-400 rounded-3xl overflow-hidden shadow-sm">
+                    <div class="px-5 py-4 bg-red-600 border-b border-red-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div>
                             <h3 class="font-bold text-white flex items-center gap-2">
                                 <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
                                 Tunggakan Denda
                             </h3>
-                            <p class="text-xs text-white mt-1">Pilih denda untuk melihat metode pembayaran dan mengunggah bukti.</p>
+                            <p class="text-xs text-red-100 mt-1">Pilih denda untuk melihat metode pembayaran dan mengunggah bukti.</p>
                         </div>
-                        <a href="https://wa.me/<?= htmlspecialchars($admin_contact['wa_raw']); ?>?text=<?= urlencode('Halo Petugas Lab Komputer, saya ' . ($_SESSION['nama'] ?? 'Peminjam') . ' ingin menanyakan pembayaran denda peminjaman.'); ?>" target="_blank" rel="noopener noreferrer" class="px-4 py-2 bg-white hover:bg-blue-100 text-black rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition border border-blue-200">
+                        <a href="https://wa.me/<?= htmlspecialchars($admin_contact['wa_raw']); ?>?text=<?= urlencode('Halo Petugas Lab Komputer, saya ' . ($_SESSION['nama'] ?? 'Peminjam') . ' ingin menanyakan pembayaran denda peminjaman.'); ?>" target="_blank" rel="noopener noreferrer" class="px-4 py-2 bg-white hover:bg-red-50 text-red-700 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition border border-red-200">
                             WhatsApp <?= htmlspecialchars($admin_contact['no_telp']); ?>
                         </a>
                     </div>
@@ -468,22 +492,22 @@ try {
                                     <div class="flex flex-wrap items-center gap-2 mt-1">
                                         <p class="text-xs text-black">Kondisi kembali: <?= htmlspecialchars($denda['kondisi_kembali'] ?: '-'); ?></p>
                                         <?php if (($denda['status_penggantian_fisik'] ?? '') === 'Wajib Mengganti'): ?>
-                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-black border border-blue-300">+ Wajib Ganti Barang Baru</span>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800 border border-red-300">+ Wajib Ganti Barang Baru</span>
                                         <?php endif; ?>
                                     </div>
-                                    <p class="text-lg font-extrabold text-black mt-2"><?= format_rupiah($denda['denda']); ?></p>
+                                    <p class="text-lg font-extrabold text-red-700 mt-2"><?= format_rupiah($denda['denda']); ?></p>
                                 </div>
 
                                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
                                     <?php if (!empty($denda['ada_pengajuan'])): ?>
-                                        <span class="px-3 py-2 rounded-xl text-xs font-bold border text-center <?= $denda['status_pengajuan'] === 'Diverifikasi' ? 'bg-brand-800 text-white border-brand-900' : 'bg-blue-100 text-black border-blue-300'; ?>">
+                                        <span class="px-3 py-2 rounded-xl text-xs font-bold border text-center <?= $denda['status_pengajuan'] === 'Diverifikasi' ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-amber-100 text-amber-800 border-amber-300'; ?>">
                                             <?= htmlspecialchars($denda['status_pengajuan'] ?: 'Menunggu'); ?>
                                         </span>
-                                        <a href="bayar_denda.php?id=<?= (int)$denda['id_detail']; ?>" class="px-4 py-2.5 bg-blue-100 hover:bg-blue-200 text-black border border-blue-300 rounded-xl text-xs font-bold text-center transition">
+                                        <a href="bayar_denda.php?id=<?= (int)$denda['id_detail']; ?>" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold text-center transition">
                                             Lihat Pengajuan
                                         </a>
                                     <?php else: ?>
-                                        <a href="bayar_denda.php?id=<?= (int)$denda['id_detail']; ?>" class="px-5 py-3 bg-brand-800 hover:bg-brand-900 text-white rounded-xl text-xs font-bold shadow-md inline-flex items-center justify-center gap-2 transition">
+                                        <a href="bayar_denda.php?id=<?= (int)$denda['id_detail']; ?>" class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md inline-flex items-center justify-center gap-2 transition">
                                             <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                                             Bayar Sekarang
                                         </a>
@@ -496,26 +520,75 @@ try {
             <?php endif; ?>
 
             <?php if (!empty($barang_hilang_list)): ?>
-                <div class="bg-white border-2 border-brand-900 rounded-3xl overflow-hidden shadow-sm">
-                    <div class="px-5 py-4 bg-blue-100 border-b border-blue-300">
-                        <h3 class="font-bold text-black flex items-center gap-2">
+                <div class="bg-white border-2 border-red-400 rounded-3xl overflow-hidden shadow-sm">
+                    <div class="px-5 py-4 bg-red-50 border-b border-red-200">
+                        <h3 class="font-bold text-red-900 flex items-center gap-2">
                             Kewajiban Penggantian Barang Baru (Barang Hilang)
                         </h3>
-                        <p class="text-xs text-black mt-1">Selain melunasi denda uang, Anda wajib mengganti unit barang baru yang sama/setara ke Petugas Lab Komputer.</p>
+                        <p class="text-xs text-red-800 mt-1">Selain melunasi denda uang, Anda wajib mengganti unit barang baru yang sama/setara ke Petugas Lab Komputer.</p>
                     </div>
-                    <div class="divide-y divide-blue-100 bg-white">
+                    <div class="divide-y divide-red-100 bg-white">
                         <?php foreach ($barang_hilang_list as $bh): ?>
                             <div class="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                                 <div>
                                     <p class="font-bold text-black"><?= htmlspecialchars($bh['nama_sarana']); ?> <span class="text-black font-mono text-xs">(<?= htmlspecialchars($bh['kode_sarana']); ?>)</span></p>
                                     <p class="text-xs text-black mt-1">Kode Peminjaman: <span class="font-mono font-semibold"><?= htmlspecialchars($bh['kode_peminjaman']); ?></span></p>
                                 </div>
-                                <span class="px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-900 text-white border border-brand-950 w-fit">
+                                <span class="px-3 py-1.5 rounded-xl text-xs font-bold bg-red-600 text-white border border-red-700 w-fit">
                                     Wajib Ganti Unit Baru
                                 </span>
                             </div>
                         <?php endforeach; ?>
                     </div>
+                </div>
+            <?php endif; ?>
+
+            <!-- Riwayat Pelanggaran & Poin Kedisiplinan (Khusus Siswa) -->
+            <?php if ($tipe_peminjam === 'siswa'): ?>
+                <div class="bg-white border border-blue-200 rounded-3xl overflow-hidden shadow-sm">
+                    <div class="px-5 py-4 bg-blue-50 border-b border-blue-200 flex items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-base font-extrabold text-brand-950">Riwayat Pelanggaran &amp; Poin Kedisiplinan</h3>
+                            <p class="text-xs text-slate-600 mt-0.5">Catatan keterlambatan, kerusakan, atau kehilangan sarana lab</p>
+                        </div>
+                        <a href="kedisiplinan.php" class="text-xs font-bold text-blue-700 hover:text-blue-900 whitespace-nowrap">Lihat Lengkap →</a>
+                    </div>
+
+                    <?php if (empty($riwayat_pelanggaran)): ?>
+                        <div class="p-6 text-center text-sm text-emerald-700 bg-emerald-50/40 font-medium">
+                            Belum ada catatan pelanggaran. Pertahankan kedisiplinan Anda!
+                        </div>
+                    <?php else: ?>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs text-black">
+                                <thead class="bg-brand-900 uppercase text-white">
+                                    <tr>
+                                        <th class="px-5 py-3">Tanggal</th>
+                                        <th class="px-5 py-3">Kode Transaksi</th>
+                                        <th class="px-5 py-3">Jenis Pelanggaran</th>
+                                        <th class="px-5 py-3 text-center">Poin</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-blue-100 bg-white">
+                                    <?php foreach ($riwayat_pelanggaran as $pel): ?>
+                                        <tr class="hover:bg-blue-50/50 transition">
+                                            <td class="px-5 py-3.5 text-black whitespace-nowrap"><?= date('d/m/Y H:i', strtotime($pel['created_at'])); ?></td>
+                                            <td class="px-5 py-3.5 font-mono font-bold text-black whitespace-nowrap"><?= htmlspecialchars($pel['kode_peminjaman'] ?: '-'); ?></td>
+                                            <td class="px-5 py-3.5 font-semibold text-black">
+                                                <?= htmlspecialchars($pel['jenis_pelanggaran']); ?>
+                                                <?php if (!empty($pel['keterangan'])): ?>
+                                                    <span class="block text-[11px] font-normal text-slate-500 mt-0.5"><?= htmlspecialchars($pel['keterangan']); ?></span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td class="px-5 py-3.5 text-center">
+                                                <span class="px-2.5 py-1 rounded-full bg-red-100 text-red-800 border border-red-300 font-bold">+<?= (int)$pel['poin']; ?></span>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
         </main>

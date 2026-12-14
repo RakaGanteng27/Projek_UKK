@@ -160,13 +160,13 @@ if (isset($_GET['edit'])) {
         <!-- Content -->
         <main class="flex-1 p-6 md:p-8 pb-24 md:pb-8 space-y-6 relative" style="z-index:1;">
             <?php if (isset($_SESSION['success'])): ?>
-                <div class="p-4 bg-blue-50 border-2 border-blue-400 text-black rounded-2xl text-sm flex items-center gap-3">
+                <div class="p-4 bg-emerald-50 border-2 border-emerald-400 text-emerald-900 rounded-2xl text-sm flex items-center gap-3">
                     <?= htmlspecialchars($_SESSION['success']); ?>
                 </div>
                 <?php unset($_SESSION['success']); ?>
             <?php endif; ?>
             <?php if (isset($_SESSION['error'])): ?>
-                <div class="p-4 bg-brand-900 border-2 border-brand-950 text-white rounded-2xl text-sm flex items-center gap-3">
+                <div class="p-4 bg-red-50 border-2 border-red-400 text-red-900 rounded-2xl text-sm flex items-center gap-3">
                     <?= htmlspecialchars($_SESSION['error']); ?>
                 </div>
                 <?php unset($_SESSION['error']); ?>
@@ -205,7 +205,7 @@ if (isset($_GET['edit'])) {
                                    name="nama_sarana" 
                                    required 
                                    value="<?= htmlspecialchars($edit_data['nama_sarana'] ?? ''); ?>"
-                                   placeholder="Contoh: Laptop Asus ROG"
+                                   placeholder="Contoh: Komputer Desktop Lab RPL"
                                    class="w-full bg-white border border-blue-300 rounded-xl px-4 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-blue-600 placeholder-black/50">
                         </div>
 
@@ -257,7 +257,7 @@ if (isset($_GET['edit'])) {
                                    id="keterangan"
                                    name="keterangan"
                                    value="<?= htmlspecialchars($edit_data['keterangan'] ?? ''); ?>"
-                                   placeholder="Contoh: Hanya digunakan di dalam RPS"
+                                   placeholder="Contoh: Hanya digunakan di dalam RPS SMK Informatika Sumedang"
                                    class="w-full bg-white border border-blue-300 rounded-xl px-4 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-blue-600 placeholder-black/50">
                         </div>
 
@@ -311,7 +311,15 @@ if (isset($_GET['edit'])) {
                                             <td class="px-4 py-4 text-xs text-black"><?= htmlspecialchars($row['nama_kategori'] ?: 'Umum'); ?></td>
                                             <td class="px-4 py-4 text-center font-extrabold text-black"><?= number_format($row['stok']); ?></td>
                                             <td class="px-4 py-4 text-xs">
-                                                <span class="px-2.5 py-1 rounded-full font-semibold border <?= $row['kondisi'] === 'Baik' ? 'bg-blue-100 text-black border-blue-300' : 'bg-brand-950 text-white border-brand-950'; ?>">
+                                                <?php
+                                                    $kondisi_cls = match($row['kondisi']) {
+                                                        'Baik'   => 'bg-emerald-100 text-emerald-800 border-emerald-300',
+                                                        'Rusak'  => 'bg-amber-100 text-amber-800 border-amber-300',
+                                                        'Hilang' => 'bg-red-100 text-red-800 border-red-300',
+                                                        default  => 'bg-slate-100 text-slate-700 border-slate-300',
+                                                    };
+                                                ?>
+                                                <span class="px-2.5 py-1 rounded-full font-semibold border <?= $kondisi_cls; ?>">
                                                     <?= htmlspecialchars($row['kondisi']); ?>
                                                 </span>
                                             </td>
@@ -326,14 +334,14 @@ if (isset($_GET['edit'])) {
                                             </td>
                                             <td class="px-4 py-4 text-center">
                                                 <div class="flex items-center justify-center gap-1.5">
-                                                    <a href="index.php?edit=<?= $row['id_sarana']; ?>" class="px-2.5 py-1.5 bg-blue-100 text-black hover:bg-blue-200 rounded-lg text-xs font-semibold border border-blue-300">
+                                                    <a href="index.php?edit=<?= $row['id_sarana']; ?>" class="px-2.5 py-1.5 bg-blue-600 text-white hover:bg-blue-700 rounded-lg text-xs font-semibold shadow-sm transition">
                                                         Edit
                                                     </a>
                                                     <form action="index.php" method="POST" onsubmit="return confirm('Hapus barang ini dari inventaris?');" class="inline">
                                                         <?= csrf_field(); ?>
                                                         <input type="hidden" name="action" value="hapus">
                                                         <input type="hidden" name="id_sarana" value="<?= $row['id_sarana']; ?>">
-                                                        <button type="submit" class="px-2.5 py-1.5 bg-brand-950 text-white hover:bg-brand-800 rounded-lg text-xs font-semibold border border-brand-950">
+                                                        <button type="submit" class="px-2.5 py-1.5 bg-red-600 text-white hover:bg-red-700 rounded-lg text-xs font-semibold shadow-sm transition">
                                                             Hapus
                                                         </button>
                                                     </form>
